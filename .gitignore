@@ -1,0 +1,41 @@
+# macOS
+.DS_Store
+
+# Worktrees
+.worktrees/
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.swp
+
+# Build artifacts
+bin/
+obj/
+build/
+*.dll
+*.pdb
+
+# Unity (if SDK ends up vendored as submodule, ignore its generated dirs locally)
+Library/
+Temp/
+Logs/
+UserSettings/
+*.csproj
+*.sln
+
+# Env / secrets
+.env
+.envrc
+.envrc.local
+
+# Shared editor helpers — symlinked in by utils/link.sh when
+# USE_SHARED_EDITOR_HELPERS=1 (the .cs are symlinks into ../utils, the .meta
+# are Unity-generated locally; no asset references them by GUID, so neither
+# belongs in the repo).
+unity/CavelingDiviningRod/Editor/CLIBuildHelper.cs
+unity/CavelingDiviningRod/Editor/CLIBuildHelper.cs.meta
+unity/CavelingDiviningRod/Editor/CLIPublishHelper.cs
+unity/CavelingDiviningRod/Editor/CLIPublishHelper.cs.meta
+unity/CavelingDiviningRod/Editor/LocalizationGenerator.cs
+unity/CavelingDiviningRod/Editor/LocalizationGenerator.cs.meta
