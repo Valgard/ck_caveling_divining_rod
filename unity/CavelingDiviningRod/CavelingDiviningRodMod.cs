@@ -83,12 +83,14 @@ namespace CavelingDiviningRod
 
         public void Update()
         {
-            // Active-gate (DiviningRodActivePatch.IsActive) is added in C4.
-            // For now, always tick so we can verify the scanner finds entities.
+            DiviningRodActivePatch.PollOncePerFrame();
+            if (!DiviningRodActivePatch.IsActive) return;
+
             var playerPos = TryGetLocalPlayerPosition();
             if (playerPos.HasValue)
             {
                 DigSpotScanner.Instance?.Tick(playerPos.Value);
+                // Renderer call added in C5
             }
         }
 
