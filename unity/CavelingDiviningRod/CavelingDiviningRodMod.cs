@@ -74,7 +74,23 @@ namespace CavelingDiviningRod
             Debug.Log("[CavelingDiviningRod] Added rod to IronWorkBench canCraftObjects");
         }
 
-        public void ModObjectLoaded(Object obj) { }
+        // HUD prefab captured by name in ModObjectLoaded; lazily instantiated
+        // in Update once the UIManager hierarchy is ready (same pattern as
+        // ItemChecklistMod, Iter-11.5).
+        private static GameObject _hudPrefab;
+
+        public void ModObjectLoaded(Object obj)
+        {
+            if (obj is GameObject go)
+            {
+                // Name-based routing: the HUD prefab is handled by our own
+                // lazy-instantiation logic (NOT via RegisterModUI, which is for
+                // modal windows). Everything else (the item prefab) goes nowhere
+                // — CoreLib auto-enumerates item prefabs separately.
+                if (go.name == "CavelingDiviningRodHUD")
+                    _hudPrefab = go;
+            }
+        }
 
         public void Shutdown()
         {
@@ -83,15 +99,36 @@ namespace CavelingDiviningRod
 
         public void Update()
         {
+            // Lazy-instantiate the HUD prefab once the UIManager hierarchy is
+            // ready (same guard as ItemChecklistMod.Update, Iter-11.5).
+            if (_hudPrefab != null
+                && ArrowRingRenderer.Instance == null
+                && Manager.ui != null
+                && Manager.ui.chestInventoryUI != null)
+            {
+                Object.Instantiate(_hudPrefab, Manager.ui.chestInventoryUI.transform.parent);
+            }
+
             DiviningRodActivePatch.PollOncePerFrame();
-            if (!DiviningRodActivePatch.IsActive) return;
+            if (!DiviningRodActivePatch.IsActive)
+            {
+                ArrowRingRenderer.Instance?.Hide();
+                return;
+            }
 
             var playerPos = TryGetLocalPlayerPosition();
-            if (playerPos.HasValue)
+            if (!playerPos.HasValue)
             {
-                DigSpotScanner.Instance?.Tick(playerPos.Value);
-                // Renderer call added in C5
+                ArrowRingRenderer.Instance?.Hide();
+                return;
             }
+
+            DigSpotScanner.Instance?.Tick(playerPos.Value);
+
+            if (ArrowRingRenderer.Instance != null)
+                ArrowRingRenderer.Instance.Render(
+                    playerPos.Value,
+                    DigSpotScanner.Instance.NearbySpots);
         }
 
         /// <summary>
