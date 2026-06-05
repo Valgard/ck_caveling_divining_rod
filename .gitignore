@@ -39,3 +39,6 @@ unity/CavelingDiviningRod/Editor/CLIPublishHelper.cs
 unity/CavelingDiviningRod/Editor/CLIPublishHelper.cs.meta
 unity/CavelingDiviningRod/Editor/LocalizationGenerator.cs
 unity/CavelingDiviningRod/Editor/LocalizationGenerator.cs.meta
+
+# AI-generated sprite candidate iterations (throwaway; selected sprites move to unity/.../Art/)
+docs/sprite-candidates/
