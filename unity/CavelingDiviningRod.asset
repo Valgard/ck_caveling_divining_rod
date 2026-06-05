@@ -15,7 +15,7 @@ MonoBehaviour:
   metadata:
     guid: dbe54e8c2157416da620d7bab003d548
     name: CavelingDiviningRod
-    displayName: Item Checklist
+    displayName: Caveling Divining Rod
     skipSafetyChecks: 0
     disableScripts: 0
     accessesExtraAssemblies: 1
