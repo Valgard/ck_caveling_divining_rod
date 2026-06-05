@@ -3,6 +3,7 @@ using CoreLib;
 using CoreLib.Submodule.UserInterface;
 using PugMod;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace CavelingDiviningRod
@@ -27,6 +28,10 @@ namespace CavelingDiviningRod
         public void EarlyInit()
         {
             Debug.Log("[CavelingDiviningRod] EarlyInit");
+
+            // Create scanner singleton early so the Harmony init-patch can
+            // find it when PlayerController.OnOccupied fires.
+            DigSpotScanner.Create();
 
             // Grab our AssetBundle handle (HUD arrow sprite lives here).
             ModInfo = API.ModLoader.LoadedMods.FirstOrDefault(m => m.Handlers.Contains(this));
@@ -71,12 +76,34 @@ namespace CavelingDiviningRod
 
         public void ModObjectLoaded(Object obj) { }
 
-        public void Shutdown() { }
+        public void Shutdown()
+        {
+            DigSpotScanner.Destroy();
+        }
 
         public void Update()
         {
-            // C3.5 inserts: scanner.Tick + active-gate; C5.3 inserts: renderer.Render;
-            // C6.3 inserts: lazy HUD-prefab instantiation.
+            // Active-gate (DiviningRodActivePatch.IsActive) is added in C4.
+            // For now, always tick so we can verify the scanner finds entities.
+            var playerPos = TryGetLocalPlayerPosition();
+            if (playerPos.HasValue)
+            {
+                DigSpotScanner.Instance?.Tick(playerPos.Value);
+            }
+        }
+
+        /// <summary>
+        /// Returns the local player's world position as a float3, or null if no
+        /// player exists (main menu, world-load screen, before
+        /// PlayerController.OnOccupied has fired). Pattern from
+        /// ItemChecklist 0.9.0 — Manager.main.player is the canonical accessor.
+        /// </summary>
+        private static float3? TryGetLocalPlayerPosition()
+        {
+            var p = Manager.main?.player;
+            if (p == null) return null;
+            var v = p.WorldPosition;
+            return new float3(v.x, v.y, v.z);
         }
 
         /// <summary>
