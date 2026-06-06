@@ -1,0 +1,29 @@
+# Caveling Divining Rod localisation source.
+# Generated into native TextDataBlock .assets at build time by
+# utils/LocalizationGenerator.cs (shared via link.sh).
+#
+# Format inherited from item-checklist's localization.yaml:
+#   Namespace -> Leaf -> { hint, <iso>, <iso>, ... }
+#   * hint is translator documentation; not generated.
+#   * Each <iso> key produces one localized variant inside the .asset.
+#
+# CK item-tooltip convention:
+#   Items/<ObjectName>      resolves to the inventory display name.
+#   Items/<ObjectName>Desc  resolves to the tooltip description body.
+#
+# ASCII rule: never use U+2026 (real ellipsis) or U+2014 (em-dash) --
+# CK's PugFont crashes. Use '...' and '-'. German umlauts (ae/oe/ue/ss
+# as native characters) are fine.
+#
+# Add a language later by adding a new <iso> key: fr / it / ja / ko / ru
+# / es / uk / zh-ch / zh-tw / th / pt-br are the 13 CK runtime languages
+# (see utils/ck-language-addresses.json for the full table).
+Items:
+  CavelingDiviningRod:
+    hint: "Inventory + Iron Workbench display name."
+    en: "Caveling Divining Rod"
+    de: "Caveling-Wünschelrute"
+  CavelingDiviningRodDesc:
+    hint: "Tooltip body. Lore-flavoured one-liner; explains what the rod does without leaking the 30-tile radius number."
+    en: "A copper-and-iron dowsing rod. Old Caveling work; the iron tugs near anything worth digging up."
+    de: "Eine Wünschelrute aus Kupfer und Eisen. Alte Caveling-Arbeit; das Eisen zieht zu allem, was es sich zu graben lohnt."

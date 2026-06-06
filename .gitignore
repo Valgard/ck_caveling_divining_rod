@@ -42,3 +42,6 @@ unity/CavelingDiviningRod/Editor/LocalizationGenerator.cs.meta
 
 # AI-generated sprite candidate iterations (throwaway; selected sprites move to unity/.../Art/)
 docs/sprite-candidates/
+
+# LocalizationGenerator output (regenerated each build from localization/localization.yaml)
+unity/CavelingDiviningRod/Localization/Generated/
