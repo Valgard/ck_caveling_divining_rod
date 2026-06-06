@@ -1,5 +1,6 @@
 using System.Linq;
 using CoreLib;
+using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.UserInterface;
 using PugMod;
 using Unity.Entities;
@@ -38,17 +39,26 @@ namespace CavelingDiviningRod
             if (ModInfo != null && ModInfo.AssetBundles != null && ModInfo.AssetBundles.Count > 0)
             {
                 AssetBundle = ModInfo.AssetBundles[0];
-                Debug.Log($"[CavelingDiviningRod] AssetBundle loaded with {AssetBundle.GetAllAssetNames().Length} assets");
+                var names = AssetBundle.GetAllAssetNames();
+                Debug.Log($"[CavelingDiviningRod] AssetBundle loaded with {names.Length} assets:");
+                foreach (var n in names)
+                    Debug.Log($"[CavelingDiviningRod]   asset: {n}");
             }
             else
             {
                 Debug.LogWarning("[CavelingDiviningRod] AssetBundle not available");
             }
 
-            // CoreLib's UserInterfaceModule is needed for the HUD prefab
-            // mounting pattern (ItemChecklist Iter-11.5). Item-registry is
-            // deklarativ via the prefab — NO EntityModule submodule load.
+            // CoreLib submodules:
+            //  - UserInterfaceModule: HUD prefab mounting (ItemChecklist Iter-11.5)
+            //  - EntityModule: scans the AssetBundle for SupportsCoreLib-tagged
+            //    GameObjects and registers them with CK's Entity-Conversion
+            //    pipeline. Required for our item-prefab to surface as a real
+            //    ObjectID with tooltip/icon resolution. (V1 first build had
+            //    "Found: 0 Modded Entities, 0 Workbenches" because this wasn't
+            //    loaded.)
             CoreLibMod.LoadSubmodule(typeof(UserInterfaceModule));
+            CoreLibMod.LoadSubmodule(typeof(EntityModule));
         }
 
         public void Init()

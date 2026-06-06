@@ -55,15 +55,21 @@ namespace CavelingDiviningRod
         {
             Instance = this;
             _hudLayer = LayerMask.NameToLayer("HUD");
-            // LoadAsset takes the asset NAME (not the full path) — verified
-            // against ItemChecklistWindow.cs:191 ("ui_panel"), not the full
-            // "Assets/ItemChecklist/Art/ui_panel.png" path.
-            _arrowSprite = CavelingDiviningRodMod.AssetBundle?.LoadAsset<Sprite>("arrow");
+            var bundle = CavelingDiviningRodMod.AssetBundle;
+            if (bundle != null)
+            {
+                // Pugstorm's AssetBundle path mapping is empirically inconsistent
+                // across mods (some use bare names, others full paths). Try both:
+                _arrowSprite = bundle.LoadAsset<Sprite>("arrow")
+                    ?? bundle.LoadAsset<Sprite>("Assets/CavelingDiviningRod/Art/arrow.png")
+                    ?? bundle.LoadAsset<Sprite>("arrow.png");
+            }
             if (_arrowSprite == null)
                 Debug.LogError(
                     "[CavelingDiviningRod] arrow sprite not found in AssetBundle. " +
-                    "Renderer will be blank. Most likely cause: arrow.png.meta has " +
-                    "textureType: 0 (Texture2D) instead of 8 (Sprite) — see Task D1.3.");
+                    "Renderer will be blank. Tried names: 'arrow', " +
+                    "'Assets/CavelingDiviningRod/Art/arrow.png', 'arrow.png'. " +
+                    "EarlyInit's asset enumeration log shows the real names.");
         }
 
         private void OnDestroy()
