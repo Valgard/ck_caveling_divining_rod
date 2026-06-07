@@ -83,7 +83,6 @@ namespace CavelingDiviningRod
                     using var probeQuery = w.EntityManager.CreateEntityQuery(
                         ComponentType.ReadOnly<DiggableCD>());
                     int n = probeQuery.CalculateEntityCount();
-                    Debug.Log($"[CavelingDiviningRod] world '{w.Name}' has {n} DiggableCD entities");
                     if (n > bestCount) { bestCount = n; bestWorld = w; }
                 }
                 catch (System.Exception e)
@@ -108,10 +107,6 @@ namespace CavelingDiviningRod
                 ComponentType.ReadOnly<ObjectDataCD>(),
                 ComponentType.ReadOnly<LocalTransform>()
             );
-            int fullCount = _query.CalculateEntityCount();
-            Debug.Log(
-                $"[CavelingDiviningRod] {(isReprobe ? "Re-pinned" : "Initial pin")}: " +
-                $"world '{w.Name}' DiggableCD={diggableCount}, triple-query={fullCount}");
         }
 
         private void Reprobe()
@@ -129,16 +124,8 @@ namespace CavelingDiviningRod
                 }
                 catch (System.Exception) { /* ignored */ }
             }
-            if (bestWorld == null || bestCount <= 0)
-            {
-                Debug.Log("[CavelingDiviningRod] Reprobe: no world has DiggableCD entities yet");
-                return;
-            }
-            if (bestWorld == _world)
-            {
-                Debug.Log($"[CavelingDiviningRod] Reprobe: still pinned to '{_world.Name}' (DiggableCD={bestCount})");
-                return;
-            }
+            if (bestWorld == null || bestCount <= 0) return;
+            if (bestWorld == _world) return;
             PinWorld(bestWorld, bestCount, isReprobe: true);
         }
 
@@ -166,9 +153,6 @@ namespace CavelingDiviningRod
         // ----------------------------------------------------------------
         // ECS scan
         // ----------------------------------------------------------------
-
-        private int _lastSpotCountLogged = -1;
-        private int _lastEntityCountLogged = -1;
 
         private int _scansSinceLastReprobe;
 
@@ -201,14 +185,12 @@ namespace CavelingDiviningRod
 
             _nearbySpots.Clear();
             _spotsBuffer.Clear();
-            int totalDiggingSpots = 0;
 
             using var entities = _query.ToEntityArray(Allocator.TempJob);
             for (int i = 0; i < entities.Length; i++)
             {
                 var objectData = em.GetComponentData<ObjectDataCD>(entities[i]);
                 if (!IsDiggingSpot(objectData.objectID)) continue;
-                totalDiggingSpots++;
 
                 var pos = em.GetComponentData<LocalTransform>(entities[i]).Position;
                 // CK top-down is XZ plane; y is height (=0 for ground entities).
@@ -233,14 +215,6 @@ namespace CavelingDiviningRod
             else
             {
                 for (int i = 0; i < _spotsBuffer.Count; i++) _nearbySpots.Add(_spotsBuffer[i].Position);
-            }
-
-            // Log on state change: query-entity-count + nearby-count.
-            if (totalDiggingSpots != _lastEntityCountLogged || _nearbySpots.Count != _lastSpotCountLogged)
-            {
-                _lastEntityCountLogged = totalDiggingSpots;
-                _lastSpotCountLogged = _nearbySpots.Count;
-                UnityEngine.Debug.Log($"[CavelingDiviningRod] Scan: archetype-entities={entities.Length}, dig-spots-total={totalDiggingSpots}, in-radius={_nearbySpots.Count}");
             }
         }
 

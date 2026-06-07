@@ -37,17 +37,9 @@ namespace CavelingDiviningRod
             // Grab our AssetBundle handle (HUD arrow sprite lives here).
             ModInfo = API.ModLoader.LoadedMods.FirstOrDefault(m => m.Handlers.Contains(this));
             if (ModInfo != null && ModInfo.AssetBundles != null && ModInfo.AssetBundles.Count > 0)
-            {
                 AssetBundle = ModInfo.AssetBundles[0];
-                var names = AssetBundle.GetAllAssetNames();
-                Debug.Log($"[CavelingDiviningRod] AssetBundle loaded with {names.Length} assets:");
-                foreach (var n in names)
-                    Debug.Log($"[CavelingDiviningRod]   asset: {n}");
-            }
             else
-            {
                 Debug.LogWarning("[CavelingDiviningRod] AssetBundle not available");
-            }
 
             // CoreLib submodules:
             //  - UserInterfaceModule: HUD prefab mounting (ItemChecklist Iter-11.5)
@@ -80,14 +72,6 @@ namespace CavelingDiviningRod
                     moddedObjectID = "CavelingDiviningRod",
                     amount = 1,
                 });
-
-            // Iron Workbench's canCraftObjects is now 19 items long (18 Vanilla +
-            // ours). The Vanilla tabs are dynamically built in
-            // CraftingBuilding.OnOccupied from an ECS DynamicBuffer; our item is
-            // at index 18, outside all Vanilla tab ranges. A separate Harmony
-            // postfix (IronWorkBenchTabPatch) appends a 4th tab covering [18..18]
-            // on every Iron Workbench open.
-            Debug.Log("[CavelingDiviningRod] Added rod to IronWorkBench canCraftObjects");
         }
 
         // HUD prefab captured by name in ModObjectLoaded; lazily instantiated
@@ -104,10 +88,7 @@ namespace CavelingDiviningRod
                 // modal windows). Everything else (the item prefab) goes nowhere
                 // — CoreLib auto-enumerates item prefabs separately.
                 if (go.name == "CavelingDiviningRodHUD")
-                {
                     _hudPrefab = go;
-                    Debug.Log($"[CavelingDiviningRod] HUD prefab captured: {go.name}");
-                }
             }
         }
 
@@ -126,7 +107,6 @@ namespace CavelingDiviningRod
                 && Manager.ui.chestInventoryUI != null)
             {
                 Object.Instantiate(_hudPrefab, Manager.ui.chestInventoryUI.transform.parent);
-                Debug.Log("[CavelingDiviningRod] HUD prefab instantiated under chestInventoryUI.parent");
             }
 
             DiviningRodActivePatch.PollOncePerFrame();

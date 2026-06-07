@@ -1,0 +1,205 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this repo is
+
+A Core Keeper mod that adds the **Caveling Divining Rod** — a craftable
+Iron-tier item that, while it sits in any hotbar slot, draws a HUD arrow
+ring around the player pointing at every dig spot within a 30-tile
+radius. Up to the five nearest spots are shown; arrows linearly fade
+and shrink with distance. Personal-use, non-commercial (Pugstorm EULA).
+
+The parent `../CLAUDE.md` holds the mod-agnostic SDK/CrossOver guidance
+shared with the sibling mods.
+
+## Build and deploy
+
+```bash
+source .envrc           # exports UNITY_BIN, SDK_PATH, MOD_INSTALL_PATH, MOD_NAME, …
+../utils/build.sh       # Unity batchmode build; on Darwin auto-runs install-macos.sh
+```
+
+Unity Editor must be closed (it locks the project). `utils/link.sh`
+symlinks the repo's `unity/` mirror into `$SDK_PATH/Assets/`: one
+**directory** symlink for `unity/CavelingDiviningRod/`, plus three file
+symlinks for the Assets-level files beside it (`CavelingDiviningRod.asset`,
+`.asset.meta`, `.meta`). `build.sh` invokes it idempotently on every run,
+so worktree switches and repo moves self-heal.
+
+No automated tests — verification is a manual in-game check: put the rod
+in the hotbar, walk near a dig spot, confirm the arrow ring appears and
+rotates toward the spot as you move.
+
+## Architecture
+
+Five runtime classes in the `CavelingDiviningRod` namespace, plus shared
+editor helpers symlinked in from `../utils/`:
+
+- **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures
+  the AssetBundle handle (arrow sprite lives there) and loads CoreLib's
+  `UserInterfaceModule` and `EntityModule`. Init appends the rod to Iron
+  Workbench's `canCraftObjects` list via `InjectCraftableObject` (pattern
+  lifted from Extra Pouches' `PouchPrefabModifier`). `ModObjectLoaded`
+  captures the HUD prefab by GameObject name. `Update` lazy-instantiates
+  the HUD prefab under `Manager.ui.chestInventoryUI.transform.parent`
+  once the UIManager hierarchy is ready (same pattern as
+  ItemChecklist Iter-11.5), then polls the active-state and re-renders.
+- **`ModConfig`** — hardcoded singleton with `radius`, `maxArrows`,
+  `alphaNear/Far`, `scaleNear/Far`, `ringWorldRadius`, `arrowBaseScale`,
+  `scanIntervalFrames`. RoslynCSharp sandbox blocks `System.IO` so no
+  runtime config file. The singleton shape (`ModConfig.Instance.field`)
+  is kept so a future safe-IO config-loader could drop in without
+  touching the patches or renderer.
+- **`DiviningRodActivePatch`** — polled once per frame from
+  `CavelingDiviningRodMod.Update`. Resolves the rod's `ObjectID` lazily
+  on first successful poll (via `API.Authoring.GetObjectID("CavelingDiviningRod")`),
+  then iterates `PlayerController.hotbarStartIndex..hotbarEndIndex` and
+  checks `inventoryHandler.GetObjectData(i).objectID` against the rod's
+  ID. The renderer + scanner gate on the resulting `IsActive` flag.
+- **`DigSpotScanner`** — singleton; per-frame entry point throttled to
+  one ECS scan every `scanIntervalFrames` frames (default 15). Probes
+  `World.All` once on init to find the world with the most `DiggableCD`
+  entities and pins to it; if the pinned world goes empty for ~30
+  consecutive scans it re-probes and re-pins. The query archetype is
+  `DiggableCD + ObjectDataCD + LocalTransform`; results are filtered to
+  the six dig-spot variants by `ObjectID`, distance-filtered to
+  `ModConfig.radius` (XZ-plane only — `y` is height), sorted by squared
+  distance, and capped to `maxArrows` entries.
+- **`ArrowRingRenderer` (`UIelement`)** — structural twin of
+  ItemChecklist's `ItemChecklistHud` (Iter-11.5) extended with a pooled
+  multi-sprite path. `LateUpdate` toggles the HUD-root active based on
+  five conditions (`sceneHandler.isInGame`, `Manager.main.player != null`,
+  `!isAnyInventoryShowing`, `!IsAnyMenuActive`,
+  `DiviningRodActivePatch.IsActive`). `Render(playerPos, spots)` is
+  called per-frame from `CavelingDiviningRodMod.Update`: positions one
+  SpriteRenderer per cached spot on a ring around the player-sprite
+  origin and lerps alpha+scale linearly with distance.
+- **Shared editor helpers** (`../utils/CLIBuildHelper.cs`,
+  `CLIPublishHelper.cs`, `LocalizationGenerator.cs`, namespace
+  `CoreKeeperModUtils`) — symlinked into `unity/CavelingDiviningRod/Editor/`
+  by `utils/link.sh`. They compile into the editor-only
+  `CavelingDiviningRod.Editor` asmdef. The `.cs` symlinks and their
+  Unity-generated `.meta` are gitignored.
+
+`unity/` is the canonical source — a 1:1 mirror of the SDK's `Assets/`
+tree holding every file the Unity Editor generates for the mod: the
+`.cs` sources, both `.asmdef` files, the ModBuilderSettings `.asset`,
+the item Prefab, the Localization generator outputs (under
+`Localization/Generated/`, gitignored — produced from
+`localization/localization.yaml`), and all `.meta` files. The SDK
+clone's `Assets/CavelingDiviningRod` is a **directory symlink** into
+`unity/CavelingDiviningRod/` so any file the Editor adds is captured
+automatically.
+
+The runtime `CavelingDiviningRod.asmdef` is the SDK wizard's output with
+CoreLib added to the assembly reference list. Game-DLL refs
+(`Pug.Other.dll`, `0Harmony.dll`, `PugMod.SDK.Runtime.dll`, etc.) come
+from the wizard unchanged.
+
+Patch targets and ECS schemas were identified by decompiling the SDK's
+bundled game DLLs with `ilspycmd` (see the project-level `reference_ck_decompile_checkout` memory).
+
+## Mod-specific gotchas
+
+- **CK is XZ-plane, not XY** — `LocalTransform.Position.y` is height
+  (=0 for ground entities). Bearing math for the HUD arrows must use
+  `atan2(delta.z, delta.x)`. Using `delta.y` produces a constant
+  0°/180° because `delta.y` is always 0. See the
+  `project_corekeeper_xz_plane_coords` memory.
+- **HUD layer is 27, not 5/UI** — Layer 5 is rendered by the
+  uiCamera only for modal UI; always-on mod HUDs need Layer 27 so
+  `CameraManager.ShowHUD` toggling cullingMask works the same way as
+  Vanilla HUD does. `ArrowRingRenderer.Awake` assigns
+  `gameObject.layer = LayerMask.NameToLayer("HUD")` on every pooled
+  arrow.
+- **HUD prefab z=10** — same as ItemChecklist's Iter-11.5 HUD:
+  the IngameUI parent sits at world z=-10 and CoreLib's modal-UI path
+  uses `initialInterfacePosition.z=10`. Our HUD prefab follows the
+  same convention; otherwise SR.isVisible flips to false because the
+  prefab sits outside the uiCamera frustum.
+- **`atan2` + `cos`/`sin` for arrow rotation** — `localRotation = Euler(0, 0, degrees(bearing))`,
+  `localPosition = (cos(bearing) * ringRadius, sin(bearing) * ringRadius, 0)`.
+  The arrow sprite is authored pointing right (+X) at 0°.
+- **PNG sprite asset import is fragile** — the item icon and the arrow
+  PNG must have their `.meta` set to `textureType: 8 + spriteMode: 1`
+  (Sprite, single). Default `textureType: 0` (Texture2D) makes
+  `LoadAsset<Sprite>` return null. See the `project_pugstorm_modbuilder_sprite_meta`
+  memory for context.
+- **Localisation: address convention `Items/<objectName>`** — we use
+  `objectName = "CavelingDiviningRod"` (plain, no `<ModID>:` prefix),
+  matching the Extra Pouches convention. The colon-prefixed form is
+  only needed by mods that rely on CoreLib's
+  `SupportsCoreLib.ModID = name.Split(':')[0]` grouping; we don't, and
+  the bare form is also Windows-NTFS-safe. See
+  `localization/localization.yaml` for the source format; the build
+  pipeline runs `LocalizationGenerator` (symlinked from `../utils/`) to
+  produce native `TextDataBlock` `.asset` files under
+  `unity/CavelingDiviningRod/Localization/Generated/`.
+- **PugFont ASCII-only** — never use U+2026 (ellipsis) or U+2014
+  (em-dash) in localisation YAML. CK's PugFont crashes with
+  `IndexOutOfRange`. Use `...` and `-`. German umlauts are fine.
+
+## Sandbox-safe patterns used here
+
+Pugstorm's RoslynCSharp sandbox blocks `System.IO.*`, `System.Diagnostics.Process`,
+reflection-emit, and direct property access on `Manager.saves.*`. Patterns this
+mod relies on that *are* sandbox-allowed:
+
+- All ECS queries via `World.EntityManager.CreateEntityQuery(...)` +
+  `GetComponentData<T>(entity)` (sandbox-safe even on flagged classes —
+  reflection lives inside `0Harmony.dll`, which is trusted).
+- `Manager.main.player`, `Manager.sceneHandler`, `Manager.ui.*`,
+  `Manager.menu.*` property reads — these are *not* under `saves.*`
+  and pass verification.
+- Harmony attributes on patch classes — auto-discovered by the loader,
+  no manual `Harmony.PatchAll()` call. None of our patch targets are
+  Burst-compiled, so no `BurstDisabler` needed.
+
+## macOS / CrossOver
+
+The mod is deployed through the fake-mod.io workaround (see parent
+`../CLAUDE.md`). This mod's fake mod.io ID is **`9999996`** (the
+sibling `disable-durability` uses `9999999`, `faster-talents` uses
+`9999998`, `simple-crafting-pool-extender` uses `9999995` — they must
+differ). Do not open the in-game Mods menu while a fake-ID install is
+active; re-run `../utils/build.sh` to restore if the cache is wiped.
+
+**Required dependency:** `SimpleCraftingPoolExtender` — declared in
+`unity/CavelingDiviningRod.asset`'s `dependencies:` list. Without it,
+Iron Workbench's 4th tab (the one carrying our rod) can't render
+because vanilla `SimpleCraftingUIContainer.simpleCraftingUIs` is fixed
+to 3 entries. Pool-Extender's Awake-Postfix grows the pool to 5 entries
+once the container spawns.
+
+## Publishing to mod.io
+
+`../utils/upload.sh` publishes this mod. It runs the shared Editor
+class `CoreKeeperModUtils.CLIPublishHelper.Publish` (symlinked in from
+`../utils/`, alongside `CLIBuildHelper`) via Unity batchmode. The
+publish reads `MOD_REPO_ROOT` (set in `.envrc`) to locate
+`CHANGELOG.md`.
+
+- `Editor/CavelingDiviningRod.Editor.asmdef` references the mod.io
+  plugin DLL via `overrideReferences: true` +
+  `precompiledReferences: ["modio.UnityPlugin.dll"]`.
+- The published version comes from the topmost `## [x.y.z]` entry of
+  `CHANGELOG.md`; bump it before publishing.
+- The profile logo is `unity/CavelingDiviningRod/Editor/logo.png`
+  (readable, uncompressed; min 512×288).
+- The real mod ID lives in
+  `unity/CavelingDiviningRod/Editor/CavelingDiviningRod_modio.asset`
+  after the first successful publish.
+- One-time: log in via the SDK window's "Log in" tab before the first
+  publish.
+
+**Dependency ordering:** `SimpleCraftingPoolExtender` must be published
+to mod.io first so its real mod-ID exists before subscribers install
+this mod. Until that's done, `dependencies:` in `.asset` carries the
+modName only — the loader resolves it at install time.
+
+## Conventions
+
+- Commit messages: short imperative subject, no emoji, body wrapped ~75 chars.
+- Documentation files (`CLAUDE.md`, `README.md`, `docs/`) are English; chat answers are German.
+- The user prefers `git commit --amend` / `git reset --soft` over fix-up commits on a personal branch, and `git rebase` over `git merge`.

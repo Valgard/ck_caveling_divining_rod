@@ -35,26 +35,12 @@ namespace CavelingDiviningRod
             IsActive = ProbeHotbar();
         }
 
-        private static bool _resolveAttemptLogged;
-        private static bool _lastIsActive;
-
         private static bool ProbeHotbar()
         {
-            // Resolve the rod's ObjectID once; GetObjectID returns ObjectID.None
-            // until CoreLib has processed the item prefab.
             if (_rodId == ObjectID.None)
             {
                 _rodId = API.Authoring.GetObjectID(OBJECT_NAME);
-                if (_rodId == ObjectID.None)
-                {
-                    if (!_resolveAttemptLogged)
-                    {
-                        _resolveAttemptLogged = true;
-                        UnityEngine.Debug.Log($"[CavelingDiviningRod] _rodId not yet resolved (probing for '{OBJECT_NAME}'); will retry next frame");
-                    }
-                    return false;
-                }
-                UnityEngine.Debug.Log($"[CavelingDiviningRod] _rodId resolved: {OBJECT_NAME} → {(int)_rodId}");
+                if (_rodId == ObjectID.None) return false;
             }
 
             var p = Manager.main?.player;
@@ -63,17 +49,11 @@ namespace CavelingDiviningRod
             var inv = p.playerInventoryHandler;
             if (inv == null) return false;
 
-            bool found = false;
             for (int i = p.hotbarStartIndex; i < p.hotbarEndIndex; i++)
             {
-                if (inv.GetObjectData(i).objectID == _rodId) { found = true; break; }
+                if (inv.GetObjectData(i).objectID == _rodId) return true;
             }
-            if (found != _lastIsActive)
-            {
-                _lastIsActive = found;
-                UnityEngine.Debug.Log($"[CavelingDiviningRod] hotbar-active state changed → IsActive={found}");
-            }
-            return found;
+            return false;
         }
     }
 }

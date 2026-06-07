@@ -70,10 +70,6 @@ namespace CavelingDiviningRod
             if (Instance == this) Instance = null;
         }
 
-        private bool _lastShow;
-        private bool _firstLateUpdateLogged;
-        private int _renderLogThrottle;
-
         protected override void LateUpdate()
         {
             if (hudRoot != null)
@@ -81,22 +77,12 @@ namespace CavelingDiviningRod
                 // Spike-1 Finding 3 — explicit visibility, never
                 // CalcGameplayUITargetScaleMultiplier (returns (0,0,0) for
                 // mod HUDs). All five conditions must hold:
-                bool sceneOK = Manager.sceneHandler != null && Manager.sceneHandler.isInGame;
-                bool playerOK = Manager.main != null && Manager.main.player != null;
-                bool noInventory = !Manager.ui.isAnyInventoryShowing;
-                bool noMenu = !Manager.menu.IsAnyMenuActive();
-                bool rodActive = DiviningRodActivePatch.IsActive;
-                bool show = sceneOK && playerOK && noInventory && noMenu && rodActive;
-                if (!_firstLateUpdateLogged)
-                {
-                    _firstLateUpdateLogged = true;
-                    Debug.Log($"[CavelingDiviningRod] ArrowRingRenderer.LateUpdate first-tick: sceneOK={sceneOK} playerOK={playerOK} noInventory={noInventory} noMenu={noMenu} rodActive={rodActive} → show={show}");
-                }
-                if (show != _lastShow)
-                {
-                    _lastShow = show;
-                    Debug.Log($"[CavelingDiviningRod] visibility state changed → show={show} (sceneOK={sceneOK} playerOK={playerOK} noInventory={noInventory} noMenu={noMenu} rodActive={rodActive})");
-                }
+                bool show =
+                    Manager.sceneHandler != null && Manager.sceneHandler.isInGame &&
+                    Manager.main != null && Manager.main.player != null &&
+                    !Manager.ui.isAnyInventoryShowing &&
+                    !Manager.menu.IsAnyMenuActive() &&
+                    DiviningRodActivePatch.IsActive;
                 if (hudRoot.activeSelf != show) hudRoot.SetActive(show);
             }
             base.LateUpdate();
@@ -119,14 +105,6 @@ namespace CavelingDiviningRod
             float ringRadius = cfg.ringWorldRadius;
             float baseScale = cfg.arrowBaseScale;
 
-            _renderLogThrottle++;
-            bool shouldLog = _renderLogThrottle >= 60;
-            if (shouldLog)
-            {
-                _renderLogThrottle = 0;
-                Debug.Log($"[CavelingDiviningRod] Render: player=({playerWorldPos.x:F2},{playerWorldPos.y:F2},{playerWorldPos.z:F2}), spots={cachedSpots.Count}");
-            }
-
             for (int i = 0; i < _arrowPool.Count; i++)
             {
                 if (i >= cachedSpots.Count)
@@ -146,11 +124,6 @@ namespace CavelingDiviningRod
                 // NOT atan2(delta.y, delta.x) — empirically verified
                 // 2026-06-07 (delta.y was always 0 → bearing always 0°/180°).
                 float bearing = math.atan2(delta.z, delta.x);
-
-                if (shouldLog && i < 3)
-                {
-                    Debug.Log($"[CavelingDiviningRod]   spot[{i}]=({spot.x:F2},{spot.y:F2},{spot.z:F2}) delta=({delta.x:F2},{delta.y:F2},{delta.z:F2}) dist={distance:F2} bearing={math.degrees(bearing):F1}°");
-                }
 
                 var sr = _arrowPool[i];
                 if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);

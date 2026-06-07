@@ -9,8 +9,7 @@ publishes.
 ## [0.9.0] - 2026-06-07
 
 First public release — a deliberate pre-1.0 version. The functional scope is
-complete; what remains for 1.0 is polish: per-biome dig-spot arrow variants
-and multiplayer verification.
+complete.
 
 ### Added
 
@@ -30,11 +29,3 @@ and multiplayer verification.
   `radius`, `maxArrows`, `alphaNear/Far`, `scaleNear/Far`, `ringWorldRadius`,
   `arrowBaseScale`, `scanIntervalFrames`. Singleton API shape preserved for a
   future safe-IO config-loader.
-
-### Known issues / 1.0 candidates
-
-- **No per-biome arrow variants.** All six dig-spot variants
-  (`DiggingSpot`, `…Nature`, `…Sea`, `…Desert`, `…Lava`, `…Excavation`) share
-  one arrow sprite.
-- **Singleplayer focus.** Multiplayer behaviour is not yet verified end-to-end
-  on a dedicated server.
