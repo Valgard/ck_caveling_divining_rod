@@ -72,7 +72,7 @@ The CK runtime languages are: `en`, `de`, `fr`, `it`, `ja`, `ko`, `ru`, `es`,
 `uk`, `zh-ch`, `zh-tw`, `th`, `pt-br` (see `utils/ck-language-addresses.json`
 for the full address table).
 
-## Source & License
+## License
 
 Personal-use, non-commercial — Pugstorm Core Keeper EULA. Built against the
 official `CoreKeeperModSDK`. Source on GitHub; contributions and translations
