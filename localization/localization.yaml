@@ -2,22 +2,21 @@
 # Generated into native TextDataBlock .assets at build time by
 # utils/LocalizationGenerator.cs (shared via link.sh).
 #
-# Format inherited from item-checklist's localization.yaml:
-#   Namespace -> Leaf -> { hint, <iso>, <iso>, ... }
-#   * hint is translator documentation; not generated.
-#   * Each <iso> key produces one localized variant inside the .asset.
+# Format: Namespace -> Leaf -> { hint, <iso>, <iso>, ... }
+#   - hint is translator documentation; not generated.
+#   - Each <iso> key produces one localized variant inside the .asset.
 #
-# CK item-tooltip convention:
-#   Items/<ObjectName>      resolves to the inventory display name.
-#   Items/<ObjectName>Desc  resolves to the tooltip description body.
+# Address-convention: CK looks up tooltips as `Items/<objectName>`. We use
+# `objectName = "CavelingDiviningRod"` (plain, no `<ModID>:` prefix). This
+# matches the Extra Pouches convention (LargeFoodPouch, LargeExplosivePouch,
+# etc. — all without `:`). The `:`-prefixed form is required only by mods
+# that lean on CoreLib's `SupportsCoreLib.ModID = name.Split(':')[0]`
+# grouping — we don't (bindToRootWorkbench: false). Filename without `:`
+# is also Windows-NTFS-safe.
 #
 # ASCII rule: never use U+2026 (real ellipsis) or U+2014 (em-dash) --
 # CK's PugFont crashes. Use '...' and '-'. German umlauts (ae/oe/ue/ss
 # as native characters) are fine.
-#
-# Add a language later by adding a new <iso> key: fr / it / ja / ko / ru
-# / es / uk / zh-ch / zh-tw / th / pt-br are the 13 CK runtime languages
-# (see utils/ck-language-addresses.json for the full table).
 Items:
   CavelingDiviningRod:
     hint: "Inventory + Iron Workbench display name."

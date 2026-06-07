@@ -35,17 +35,10 @@ namespace CavelingDiviningRod
 
         public static ArrowRingRenderer Instance { get; private set; }
 
-        // World-unit radius from the HUD root (= player screen-anchor) to
-        // where arrows sit on the ring. CK uiCamera is orthographic at
-        // orthographicSize 8.4375 (16:9 → 30x16.875 world units), so 4f
-        // ≈ 1/4 of the visible height. Tuned by eye in Phase D2; not
-        // config-exposed in V1.
-        private const float RING_WORLD_RADIUS = 4f;
-
-        // Per-arrow sprite size in world units (uiCamera). Arrows are
-        // 8×8 pixels at PPU 16 = 0.5 world units; we scale further per
-        // distance below.
-        private const float ARROW_BASE_SCALE = 1f;
+        // Ring radius + arrow base scale moved to ModConfig (see V1 commit).
+        // Kept here as nothing — both are read from ModConfig.Instance at
+        // Render-time so a runtime tweak via a future config-loader applies
+        // without recompile.
 
         private readonly List<SpriteRenderer> _arrowPool = new List<SpriteRenderer>(8);
         private Sprite _arrowSprite;
@@ -77,6 +70,10 @@ namespace CavelingDiviningRod
             if (Instance == this) Instance = null;
         }
 
+        private bool _lastShow;
+        private bool _firstLateUpdateLogged;
+        private int _renderLogThrottle;
+
         protected override void LateUpdate()
         {
             if (hudRoot != null)
@@ -84,11 +81,22 @@ namespace CavelingDiviningRod
                 // Spike-1 Finding 3 — explicit visibility, never
                 // CalcGameplayUITargetScaleMultiplier (returns (0,0,0) for
                 // mod HUDs). All five conditions must hold:
-                bool show = Manager.sceneHandler != null && Manager.sceneHandler.isInGame
-                            && Manager.main != null && Manager.main.player != null
-                            && !Manager.ui.isAnyInventoryShowing
-                            && !Manager.menu.IsAnyMenuActive()
-                            && DiviningRodActivePatch.IsActive;
+                bool sceneOK = Manager.sceneHandler != null && Manager.sceneHandler.isInGame;
+                bool playerOK = Manager.main != null && Manager.main.player != null;
+                bool noInventory = !Manager.ui.isAnyInventoryShowing;
+                bool noMenu = !Manager.menu.IsAnyMenuActive();
+                bool rodActive = DiviningRodActivePatch.IsActive;
+                bool show = sceneOK && playerOK && noInventory && noMenu && rodActive;
+                if (!_firstLateUpdateLogged)
+                {
+                    _firstLateUpdateLogged = true;
+                    Debug.Log($"[CavelingDiviningRod] ArrowRingRenderer.LateUpdate first-tick: sceneOK={sceneOK} playerOK={playerOK} noInventory={noInventory} noMenu={noMenu} rodActive={rodActive} → show={show}");
+                }
+                if (show != _lastShow)
+                {
+                    _lastShow = show;
+                    Debug.Log($"[CavelingDiviningRod] visibility state changed → show={show} (sceneOK={sceneOK} playerOK={playerOK} noInventory={noInventory} noMenu={noMenu} rodActive={rodActive})");
+                }
                 if (hudRoot.activeSelf != show) hudRoot.SetActive(show);
             }
             base.LateUpdate();
@@ -108,6 +116,16 @@ namespace CavelingDiviningRod
 
             var cfg = ModConfig.Instance;
             float radius = cfg.radius;
+            float ringRadius = cfg.ringWorldRadius;
+            float baseScale = cfg.arrowBaseScale;
+
+            _renderLogThrottle++;
+            bool shouldLog = _renderLogThrottle >= 60;
+            if (shouldLog)
+            {
+                _renderLogThrottle = 0;
+                Debug.Log($"[CavelingDiviningRod] Render: player=({playerWorldPos.x:F2},{playerWorldPos.y:F2},{playerWorldPos.z:F2}), spots={cachedSpots.Count}");
+            }
 
             for (int i = 0; i < _arrowPool.Count; i++)
             {
@@ -123,9 +141,16 @@ namespace CavelingDiviningRod
                 float distance = math.length(delta);
                 float t = math.saturate(distance / radius);
 
-                // Bearing in radians; 0 = +X (east), CCW positive in CK's
-                // world-coord convention.
-                float bearing = math.atan2(delta.y, delta.x);
+                // CK's top-down world is on the XZ plane; y is height (0 for
+                // ground entities). Bearing must be atan2(delta.z, delta.x),
+                // NOT atan2(delta.y, delta.x) — empirically verified
+                // 2026-06-07 (delta.y was always 0 → bearing always 0°/180°).
+                float bearing = math.atan2(delta.z, delta.x);
+
+                if (shouldLog && i < 3)
+                {
+                    Debug.Log($"[CavelingDiviningRod]   spot[{i}]=({spot.x:F2},{spot.y:F2},{spot.z:F2}) delta=({delta.x:F2},{delta.y:F2},{delta.z:F2}) dist={distance:F2} bearing={math.degrees(bearing):F1}°");
+                }
 
                 var sr = _arrowPool[i];
                 if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);
@@ -134,8 +159,8 @@ namespace CavelingDiviningRod
                 // under chestInventoryUI.transform.parent, sitting at the
                 // HUD anchor in CK uiCamera space).
                 sr.transform.localPosition = new Vector3(
-                    math.cos(bearing) * RING_WORLD_RADIUS,
-                    math.sin(bearing) * RING_WORLD_RADIUS,
+                    math.cos(bearing) * ringRadius,
+                    math.sin(bearing) * ringRadius,
                     0f);
 
                 // Arrow sprite assumed to "point right" (+X) by default.
@@ -143,7 +168,7 @@ namespace CavelingDiviningRod
                     math.degrees(bearing));
 
                 // Linear lerp on scale + alpha — Spec § Distance encoding.
-                float scale = ARROW_BASE_SCALE * math.lerp(cfg.scaleNear, cfg.scaleFar, t);
+                float scale = baseScale * math.lerp(cfg.scaleNear, cfg.scaleFar, t);
                 sr.transform.localScale = new Vector3(scale, scale, 1f);
 
                 Color c = sr.color;

@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 318086258, guid: 9a1db145e9314404d8da91bdc1557235, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  objectName: CavelingDiviningRod:CavelingDiviningRod
+  objectName: CavelingDiviningRod
   initialAmount: 1
   variation: 0
   variationIsDynamic: 0

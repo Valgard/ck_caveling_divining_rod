@@ -35,6 +35,10 @@ namespace CavelingDiviningRod
         public IReadOnlyList<float3> NearbySpots => _nearbySpots;
         private readonly List<float3> _nearbySpots = new List<float3>();
 
+        // Scratch buffer for the per-scan distance sort (avoids GC churn).
+        private struct SpotEntry { public float3 Position; public float DistanceSq; }
+        private readonly List<SpotEntry> _spotsBuffer = new List<SpotEntry>(32);
+
         // Frame-throttle state.
         private int _framesSinceLastScan;
 
@@ -63,28 +67,79 @@ namespace CavelingDiviningRod
         /// called synchronously inside the Harmony postfix — races ECS world
         /// readiness. See spike-3 Layer 1 for rationale.
         /// </summary>
+        // CK runs multiple ECS worlds (Client + Server). DefaultGameObjectInjectionWorld
+        // can point at either. We probe World.All for the one with DiggableCD
+        // entities and pin to it.
+        private World _world;
+
         public void Initialize()
         {
-            var world = World.DefaultGameObjectInjectionWorld;
-            if (world == null)
+            World bestWorld = null;
+            int bestCount = -1;
+            foreach (var w in World.All)
             {
-                Debug.LogWarning("[CavelingDiviningRod] DigSpotScanner.Initialize: DefaultGameObjectInjectionWorld is null");
+                try
+                {
+                    using var probeQuery = w.EntityManager.CreateEntityQuery(
+                        ComponentType.ReadOnly<DiggableCD>());
+                    int n = probeQuery.CalculateEntityCount();
+                    Debug.Log($"[CavelingDiviningRod] world '{w.Name}' has {n} DiggableCD entities");
+                    if (n > bestCount) { bestCount = n; bestWorld = w; }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning($"[CavelingDiviningRod] world '{w.Name}' DiggableCD probe failed: {e.Message}");
+                }
+            }
+            if (bestWorld == null)
+            {
+                Debug.LogWarning("[CavelingDiviningRod] No ECS world available");
                 return;
             }
+            PinWorld(bestWorld, bestCount, isReprobe: false);
+            _initialized = true;
+        }
 
-            // DiggableCD: cheap archetype pre-filter (eliminates non-diggable
-            // entities before any per-entity work).
-            // ObjectDataCD: carries objectID for the six DiggingSpot* variants.
-            // LocalTransform: standard DOTS position (float3).
-            // See spike-3 Layer 4 for component choice rationale.
-            _query = world.EntityManager.CreateEntityQuery(
+        private void PinWorld(World w, int diggableCount, bool isReprobe)
+        {
+            _world = w;
+            _query = w.EntityManager.CreateEntityQuery(
                 ComponentType.ReadOnly<DiggableCD>(),
                 ComponentType.ReadOnly<ObjectDataCD>(),
                 ComponentType.ReadOnly<LocalTransform>()
             );
+            int fullCount = _query.CalculateEntityCount();
+            Debug.Log(
+                $"[CavelingDiviningRod] {(isReprobe ? "Re-pinned" : "Initial pin")}: " +
+                $"world '{w.Name}' DiggableCD={diggableCount}, triple-query={fullCount}");
+        }
 
-            _initialized = true;
-            Debug.Log("[CavelingDiviningRod] DigSpotScanner initialized");
+        private void Reprobe()
+        {
+            World bestWorld = null;
+            int bestCount = -1;
+            foreach (var w in World.All)
+            {
+                try
+                {
+                    using var q = w.EntityManager.CreateEntityQuery(
+                        ComponentType.ReadOnly<DiggableCD>());
+                    int n = q.CalculateEntityCount();
+                    if (n > bestCount) { bestCount = n; bestWorld = w; }
+                }
+                catch (System.Exception) { /* ignored */ }
+            }
+            if (bestWorld == null || bestCount <= 0)
+            {
+                Debug.Log("[CavelingDiviningRod] Reprobe: no world has DiggableCD entities yet");
+                return;
+            }
+            if (bestWorld == _world)
+            {
+                Debug.Log($"[CavelingDiviningRod] Reprobe: still pinned to '{_world.Name}' (DiggableCD={bestCount})");
+                return;
+            }
+            PinWorld(bestWorld, bestCount, isReprobe: true);
         }
 
         // ----------------------------------------------------------------
@@ -112,29 +167,80 @@ namespace CavelingDiviningRod
         // ECS scan
         // ----------------------------------------------------------------
 
+        private int _lastSpotCountLogged = -1;
+        private int _lastEntityCountLogged = -1;
+
+        private int _scansSinceLastReprobe;
+
         private void Scan(float3 playerPos)
         {
-            var world = World.DefaultGameObjectInjectionWorld;
-            if (world == null) return;
+            if (_world == null) return;
 
-            var em = world.EntityManager;
+            // Re-probe World.All every ~30 scans (= ~7.5s at 15-frame throttle)
+            // if our pinned world is currently empty. The InitPatch fires on
+            // OnOccupied which can happen before the world's ECS entities are
+            // deserialised; we then pin to a still-empty world and need to
+            // switch later.
+            if (_query.CalculateEntityCount() == 0)
+            {
+                _scansSinceLastReprobe++;
+                if (_scansSinceLastReprobe >= 30)
+                {
+                    _scansSinceLastReprobe = 0;
+                    Reprobe();
+                    if (_world == null) return;
+                }
+            }
+            else
+            {
+                _scansSinceLastReprobe = 0;
+            }
+
+            var em = _world.EntityManager;
             float radiusSq = ModConfig.Instance.radius * ModConfig.Instance.radius;
 
             _nearbySpots.Clear();
+            _spotsBuffer.Clear();
+            int totalDiggingSpots = 0;
 
             using var entities = _query.ToEntityArray(Allocator.TempJob);
             for (int i = 0; i < entities.Length; i++)
             {
                 var objectData = em.GetComponentData<ObjectDataCD>(entities[i]);
                 if (!IsDiggingSpot(objectData.objectID)) continue;
+                totalDiggingSpots++;
 
                 var pos = em.GetComponentData<LocalTransform>(entities[i]).Position;
+                // CK top-down is XZ plane; y is height (=0 for ground entities).
+                // See memory: project-corekeeper-xz-plane-coords.
                 float dx = pos.x - playerPos.x;
-                float dy = pos.y - playerPos.y;
-                if (dx * dx + dy * dy <= radiusSq)
+                float dz = pos.z - playerPos.z;
+                float distSq = dx * dx + dz * dz;
+                if (distSq <= radiusSq)
                 {
-                    _nearbySpots.Add(pos);
+                    _spotsBuffer.Add(new SpotEntry { Position = pos, DistanceSq = distSq });
                 }
+            }
+
+            // Trim to N nearest. For small N (default 5) a sort is cheap; if
+            // _spotsBuffer.Count is small enough we sort the whole thing.
+            int maxArrows = ModConfig.Instance.maxArrows;
+            if (_spotsBuffer.Count > maxArrows)
+            {
+                _spotsBuffer.Sort((a, b) => a.DistanceSq.CompareTo(b.DistanceSq));
+                for (int i = 0; i < maxArrows; i++) _nearbySpots.Add(_spotsBuffer[i].Position);
+            }
+            else
+            {
+                for (int i = 0; i < _spotsBuffer.Count; i++) _nearbySpots.Add(_spotsBuffer[i].Position);
+            }
+
+            // Log on state change: query-entity-count + nearby-count.
+            if (totalDiggingSpots != _lastEntityCountLogged || _nearbySpots.Count != _lastSpotCountLogged)
+            {
+                _lastEntityCountLogged = totalDiggingSpots;
+                _lastSpotCountLogged = _nearbySpots.Count;
+                UnityEngine.Debug.Log($"[CavelingDiviningRod] Scan: archetype-entities={entities.Length}, dig-spots-total={totalDiggingSpots}, in-radius={_nearbySpots.Count}");
             }
         }
 
