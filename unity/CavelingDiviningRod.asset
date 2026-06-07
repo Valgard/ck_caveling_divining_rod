@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CavelingDiviningRod
   m_EditorClassIdentifier: 
   metadata:
-    guid: dbe54e8c2157416da620d7bab003d548
+    guid: 803ae771d98749009289d36fff50dd95
     name: CavelingDiviningRod
     displayName: Caveling Divining Rod
     skipSafetyChecks: 0
