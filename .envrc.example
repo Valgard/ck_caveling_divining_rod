@@ -1,68 +1,48 @@
+#!/usr/bin/env bash
 # Caveling Divining Rod — environment variables (TEMPLATE)
 #
-# Copy this file to `.envrc` and adjust the machine-specific paths below
-# (marked "ADJUST"). The real `.envrc` is gitignored; this `.envrc.example`
-# is committed as the documented template. Source it before invoking the
-# shared build scripts:
+# Copy this file to `.envrc` (gitignored). Machine-level shared values
+# (UNITY_BIN, SDK_PATH, CK_GAME_VERSION, MODIO_DEPS_MAP, LOC_TABLE, the ilspycmd
+# PATH entry) are inherited from the parent core_keeper/.envrc — define them
+# once there (copy core_keeper/.envrc.example → core_keeper/.envrc), not here.
 #
-#   cp .envrc.example .envrc   # then edit the ADJUST lines
-#   source .envrc && ../utils/build.sh
-
-# --- Machine paths (ADJUST per machine) -------------------------------------
-
-# Path to the Unity Editor binary. MUST be Unity 6000.0.59f2 (the exact patch
-# version pinned in the SDK's ProjectVersion.txt). This is the canonical macOS
-# Unity Hub install location; adjust if yours differs.
-export UNITY_BIN="/Applications/Unity/Hub/Editor/6000.0.59f2/Unity.app/Contents/MacOS/Unity"
-
-# Path to the cloned Pugstorm CoreKeeperModSDK (the shared SDK clone, a sibling
-# of this mod repo under core_keeper/). ADJUST to your absolute path — the SDK
-# symlinks (utils/link.sh) encode absolute paths.
-export SDK_PATH="/path/to/core_keeper/CoreKeeperModSDK"
-
-# Directory where Pugstorm's ModBuilder writes its output. The builder always
-# appends a `CavelingDiviningRod/` subfolder, so the final layout is
-# `$MOD_INSTALL_PATH/CavelingDiviningRod/{ModManifest.json,Scripts,Bundles}`.
+#   cp .envrc.example .envrc
+#   direnv allow                     # then `cd` triggers the chain
+#   # or, without direnv:  source .envrc && ../utils/build.sh
 #
-# macOS / CrossOver: kept at a neutral staging path. `../utils/build.sh`
-# auto-runs `../utils/install-macos.sh`, which copies from this staging dir
-# into the mod.io load path. The default below is machine-portable ($HOME).
-export MOD_INSTALL_PATH="$HOME/Library/Caches/caveling-divining-rod-build/"
+# Under direnv, source_up_if_exists pulls the parent in on `cd`; a manual
+# `source .envrc` uses the `source ../.envrc` fallback.
 
-# Space-separated list of one or more Core Keeper game versions, each written
-# as a mod.io compatibility tag in the fake mod.io install
-# (utils/install-macos.sh) and on publish. Add more to support multiple builds
-# (e.g. "1.2.1.3 1.2.1.4"). Match this to your installed game version
-# (Player.log "Game version: X").
-export CK_GAME_VERSION="1.2.1.4"
+# --- Inherit shared values from the parent core_keeper/.envrc ---------------
+if command -v source_up_if_exists >/dev/null 2>&1; then
+    source_up_if_exists          # direnv: walk up to core_keeper/.envrc
+elif [ -f ../.envrc ]; then
+    source ../.envrc             # manual `source .envrc` fallback
+fi
 
-# --- Mod identity (consumed by the shared utils/ scripts) -------------------
-# These are project-inherent — leave as-is for CavelingDiviningRod.
+# --- Mod identity (project-inherent — leave as-is) --------------------------
 
-# The mod's PascalCase name. Drives SDK symlink paths and the build entry
-# point (utils/build.sh runs the shared CoreKeeperModUtils.CLIBuildHelper.Build).
+# PascalCase name — drives SDK symlink paths and the build entry point.
 export MOD_NAME="CavelingDiviningRod"
 
-# The mod's kebab-case id, written as `name_id` in the fake mod.io state.json.
+# kebab-case id, written as `name_id` in the fake mod.io state.json.
 export MOD_NAME_ID="caveling-divining-rod"
 
-# One-line mod summary, written into state.json by utils/install-macos.sh.
+# One-line summary, written into state.json by utils/install-macos.sh.
 export MOD_SUMMARY="Caveling Divining Rod — held in your hotbar, shows a HUD arrow ring to every nearby dig spot. Arrows fade and shrink with distance."
 
-# A numeric mod.io ID not present in mod.io's catalog. Must be DISTINCT per mod,
-# or sibling mods' mods/<id>_1/ folders collide.
-# 9999999 = disable-durability, 9999998 = faster-talents,
-# 9999997 = item-checklist, 9999996 = caveling-divining-rod.
+# Fake mod.io ID — must be DISTINCT per mod. 9999999 = disable-durability,
+# 9999998 = faster-talents, 9999997 = item-checklist,
+# 9999995 = simple-crafting-pool-extender.
 export FAKE_MOD_ID="9999996"
 
-# --- Project-local PATH additions -------------------------------------------
+# ModBuilder output staging dir (build.sh → install-macos.sh copies onward).
+export MOD_INSTALL_PATH="$HOME/Library/Caches/caveling-divining-rod-build/"
 
-# ilspycmd is a .NET global tool, installed under ~/.dotnet/tools. macOS does
-# not put that on PATH by default. Sourced project-locally so it does not bleed
-# into other sessions. (Only needed for decompiling game DLLs; harmless otherwise.)
-export PATH="$HOME/.dotnet/tools:$PATH"
-
-# --- Publish helper ---------------------------------------------------------
-
-# Publish helper needs the repo root for CHANGELOG parsing.
+# Repo root, read by the shared CLIPublishHelper to locate CHANGELOG.md.
 export MOD_REPO_ROOT="$PWD"
+
+# --- Localisation -----------------------------------------------------------
+# LOC_TABLE (the shared CK language-address table) is inherited from the parent.
+export LOC_YAML="$PWD/localization/localization.yaml"
+export LOC_OUT="$PWD/unity/$MOD_NAME/Localization/Generated"
