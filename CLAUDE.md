@@ -45,12 +45,19 @@ editor helpers symlinked in from `../utils/`:
   the HUD prefab under `Manager.ui.chestInventoryUI.transform.parent`
   once the UIManager hierarchy is ready (same pattern as
   ItemChecklist Iter-11.5), then polls the active-state and re-renders.
-- **`ModConfig`** — hardcoded singleton with `radius`, `maxArrows`,
-  `alphaNear/Far`, `scaleNear/Far`, `ringWorldRadius`, `arrowBaseScale`,
-  `scanIntervalFrames`. RoslynCSharp sandbox blocks `System.IO` so no
-  runtime config file. The singleton shape (`ModConfig.Instance.field`)
-  is kept so a future safe-IO config-loader could drop in without
-  touching the patches or renderer.
+- **`ModConfig`** — the settings adapter. Three player-facing knobs —
+  `radius` (Slider 10-60), `maxArrows` (Stepper 1-15), `arrowBaseScale`
+  (Slider 0.5-2.0) — are **live in-game settings** driven by the Mod
+  Settings Menu framework: `Init` registers them and binds their
+  `SettingHandle`s here (`ModConfig.Bind`) so the getters return the live
+  values (field -> property, so the scanner + renderer are unchanged). The
+  framework persists them (via CoreLib) to
+  `mods/CavelingDiviningRod/config.cfg`; the setting label/hint strings live in
+  `localization/localization.yaml` (EN/DE), generated into TextDataBlock assets
+  at build. The remaining fields stay hardcoded — `alphaNear/Far`,
+  `scaleNear/Far` (distance-lerp endpoints), `ringWorldRadius` (ring placement),
+  and `scanIntervalFrames` (scan throttle) — fine cosmetic/perf tuning, not menu
+  material. The mod's own code still touches no `System.IO` (sandbox-blocked).
 - **`DiviningRodActivePatch`** — polled once per frame from
   `CavelingDiviningRodMod.Update`. Resolves the rod's `ObjectID` lazily
   on first successful poll (via `API.Authoring.GetObjectID("CavelingDiviningRod")`),
@@ -93,8 +100,8 @@ clone's `Assets/CavelingDiviningRod` is a **directory symlink** into
 automatically.
 
 The runtime `CavelingDiviningRod.asmdef` is the SDK wizard's output with
-CoreLib added to the assembly reference list. Game-DLL refs
-(`Pug.Other.dll`, `0Harmony.dll`, `PugMod.SDK.Runtime.dll`, etc.) come
+`CoreLib` and `ModSettingsMenu` added to the assembly reference list. Game-DLL
+refs (`Pug.Other.dll`, `0Harmony.dll`, `PugMod.SDK.Runtime.dll`, etc.) come
 from the wizard unchanged.
 
 Patch targets and ECS schemas were identified by decompiling the SDK's
@@ -166,12 +173,17 @@ siblings `disable-durability` uses `9999999`, `faster-talents` uses
 differ). Do not open the in-game Mods menu while a fake-ID install is
 active; re-run `../utils/build.sh` to restore if the cache is wiped.
 
-**Required dependency:** `SimpleCraftingPoolExtender` — declared in
-`unity/CavelingDiviningRod.asset`'s `dependencies:` list. Without it,
-Iron Workbench's 4th tab (the one carrying our rod) can't render
-because vanilla `SimpleCraftingUIContainer.simpleCraftingUIs` is fixed
-to 3 entries. Pool-Extender's Awake-Postfix grows the pool to 5 entries
-once the container spawns.
+**Required dependencies:** all declared in `unity/CavelingDiviningRod.asset`'s
+`dependencies:` list (each `required: 1`) and, for the two that provide C# types,
+in the runtime asmdef `references`:
+- `SimpleCraftingPoolExtender` — without it, Iron Workbench's 4th tab (the one
+  carrying our rod) can't render because vanilla
+  `SimpleCraftingUIContainer.simpleCraftingUIs` is fixed to 3 entries.
+  Pool-Extender's Awake-Postfix grows the pool to 5 entries once the container
+  spawns.
+- `ModSettingsMenu` (+ `CoreLib`) — the in-game settings section (radar tuning).
+  `Init` registers the section against the framework; the loader refuses to load
+  the mod without them.
 
 ## Publishing to mod.io
 

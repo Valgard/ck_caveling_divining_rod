@@ -26,3 +26,24 @@ Items:
     hint: "Tooltip body. Lore-flavoured one-liner; explains what the rod does without leaking the 30-tile radius number."
     en: "A copper-and-iron dowsing rod. Old Caveling work; the iron tugs near anything worth digging up."
     de: "Eine Wünschelrute aus Kupfer und Eisen. Alte Caveling-Arbeit; das Eisen zieht zu allem, was es sich zu graben lohnt."
+
+# Mod Settings Menu section (Options -> Mod Settings). The framework looks up each
+# SETTING label by `<ModId>-Config/<key>` and the section HINT by `<ModId>-Config/_hint`.
+# Slider/Stepper values render numerically, so (unlike a Choice) no per-option terms are needed.
+CavelingDiviningRod-Config:
+  _hint:
+    hint: "Section hint shown under the Caveling Divining Rod heading."
+    en: "Tune the dig-spot radar - detection range, arrow count, and arrow size."
+    de: "Passe den Grabstellen-Radar an - Reichweite, Pfeilanzahl und Pfeilgröße."
+  radius:
+    hint: "Slider label - dig-spot scan radius in tiles."
+    en: "Detection range"
+    de: "Reichweite"
+  maxArrows:
+    hint: "Stepper label - maximum arrows shown at once."
+    en: "Max arrows"
+    de: "Max. Pfeile"
+  arrowBaseScale:
+    hint: "Slider label - arrow size multiplier."
+    en: "Arrow size"
+    de: "Pfeilgröße"

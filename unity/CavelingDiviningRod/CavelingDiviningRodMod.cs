@@ -2,6 +2,7 @@ using System.Linq;
 using CoreLib;
 using CoreLib.Submodule.Entity;
 using CoreLib.Submodule.UserInterface;
+using ModSettingsMenu.Settings;
 using PugMod;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -56,6 +57,17 @@ namespace CavelingDiviningRod
         public void Init()
         {
             Debug.Log("[CavelingDiviningRod] Init");
+
+            // Register the radar-tuning settings; ModConfig reads these live handles (scanner +
+            // renderer unchanged). Section uses the default AsDeclared sort, so builder-call order
+            // IS render order: detection range, then arrow count, then arrow size.
+            ModSettings.Section(this)
+                .Hint("Tune the dig-spot radar - detection range, arrow count, and arrow size.")
+                .Slider(out var radius, "radius", 10f, 60f, 30f, 5f, SliderDisplay.Number)
+                .Stepper(out var maxArrows, "maxArrows", 1, 15, 5)
+                .Slider(out var arrowScale, "arrowBaseScale", 0.5f, 2.0f, 1.0f, 0.1f, SliderDisplay.Number)
+                .Build();
+            ModConfig.Instance.Bind(radius, maxArrows, arrowScale);
 
             // Add our item to Iron Workbench's craftable list. The item itself
             // (with its recipe materials) is the Editor-built prefab — no runtime

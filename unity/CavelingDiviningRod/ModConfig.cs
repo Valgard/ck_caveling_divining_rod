@@ -1,17 +1,36 @@
+using ModSettingsMenu.Settings;
+
 namespace CavelingDiviningRod
 {
     /// <summary>
-    /// Mod configuration. V1 ships with hardcoded values because Pugstorm's
-    /// RoslynCSharp sandbox blocks System.IO by default. The singleton API
-    /// shape (ModConfig.Instance.radius, .alphaNear, etc.) is preserved so
-    /// a future file-backed or CoreLib-config-menu loader can drop in
-    /// without changing consumers.
+    /// Mod configuration adapter. The three player-facing knobs — `radius`,
+    /// `maxArrows`, `arrowBaseScale` — are now live in-game settings, read from Mod
+    /// Settings Menu `SettingHandle`s (bound once in CavelingDiviningRodMod.Init via
+    /// Bind). The remaining fields (distance-lerp endpoints, ring placement, scan
+    /// throttle) stay hardcoded: fine cosmetic/perf tuning, not menu material. The
+    /// singleton shape (ModConfig.Instance.field) is preserved so the scanner and
+    /// renderer read the same members unchanged (field -> property is source-compatible).
     /// </summary>
     internal sealed class ModConfig
     {
-        // Scan radius in world tiles. ~1–2 screens; sweet-spot between
-        // "redundant with line of sight" and "background noise".
-        public float radius = 30f;
+        // Live handles set once by CavelingDiviningRodMod.Init via Bind(); null only in the
+        // brief pre-Bind window at mod load -> the hardcoded defaults below apply. Defensive:
+        // the scanner/renderer run during gameplay, strictly after Bind, and the framework is
+        // a hard dependency (never absent).
+        private SettingHandle<float> _radiusHandle;
+        private SettingHandle<int> _maxArrowsHandle;
+        private SettingHandle<float> _arrowScaleHandle;
+
+        public void Bind(SettingHandle<float> radius, SettingHandle<int> maxArrows, SettingHandle<float> arrowScale)
+        {
+            _radiusHandle = radius;
+            _maxArrowsHandle = maxArrows;
+            _arrowScaleHandle = arrowScale;
+        }
+
+        // Scan radius in world tiles. ~1-2 screens; sweet-spot between
+        // "redundant with line of sight" and "background noise". Slider [10..60].
+        public float radius => _radiusHandle != null ? _radiusHandle.Value : 30f;
 
         // Distance encoding: linear lerp from "near" to "far" on both
         // alpha (visibility) and scale (size). Linear (not inverse-square)
@@ -29,9 +48,8 @@ namespace CavelingDiviningRod
         public float ringWorldRadius = 4f;
 
         // Base scale multiplier applied to every arrow before the distance
-        // lerp (cf. scaleNear/scaleFar). 1.0 = raw sprite size. Adjust if
-        // you want all arrows uniformly bigger/smaller.
-        public float arrowBaseScale = 1f;
+        // lerp (cf. scaleNear/scaleFar). 1.0 = raw sprite size. Slider [0.5..2.0].
+        public float arrowBaseScale => _arrowScaleHandle != null ? _arrowScaleHandle.Value : 1f;
 
         // Scan throttle: how often DigSpotScanner.Tick() re-queries the
         // ECS world for in-radius spots. Bearing/render runs every frame
@@ -41,8 +59,8 @@ namespace CavelingDiviningRod
         // UI declutter: at most N nearest spots get an arrow. The 30-tile
         // radius can hold 15+ spots in dense cave biomes — too many arrows
         // turn the ring into visual noise. 5 keeps the player oriented to
-        // the closest opportunities without over-painting the HUD.
-        public int maxArrows = 5;
+        // the closest opportunities without over-painting the HUD. Stepper [1..15].
+        public int maxArrows => _maxArrowsHandle != null ? _maxArrowsHandle.Value : 5;
 
         private static readonly ModConfig _instance = new ModConfig();
         public static ModConfig Instance => _instance;
