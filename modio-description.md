@@ -10,11 +10,13 @@ toward a nearby dig spot.
 ## Features
 
 - Passive dig-spot radar. A ring of arrows around you points to every dig spot
-  within a 30-tile radius — the rod works whenever it's held, even if it isn't
-  your selected slot.
-- Distance at a glance. Up to the 5 nearest spots are shown. Each arrow fades
-  and shrinks with distance, so the closest opportunity is always the brightest
-  and biggest.
+  within range (30 tiles by default) — the rod works whenever it's held, even if
+  it isn't your selected slot.
+- Distance at a glance. The nearest spots are shown (5 by default). Each arrow
+  fades and shrinks with distance, so the closest opportunity is always the
+  brightest and biggest.
+- Configurable in-game. Open **Options → Mod Settings** to tune the radar live —
+  detection range, how many arrows show, and arrow size. No config files.
 - Any hotbar slot. Slots 1–10 all count — it doesn't have to be the active one.
 - Stays out of the way. Auto-hides during inventory, menus, and loading
   screens; it never overlaps the vanilla UI.
@@ -36,12 +38,13 @@ Iron-tier balanced — roughly available once you've set up basic metalworking.
 - CoreLib (required) — item registry & entity mapping
 - Simple Crafting Pool Extender (required) — lets the Iron Workbench show the
   extra crafting tab this rod adds
+- Mod Settings Menu (required) — hosts the in-game settings screen
 
-mod.io will prompt you to install both when you subscribe.
+mod.io will prompt you to install all three when you subscribe.
 
 ## Good to know
 
-- Singleplayer-focused; verified on Core Keeper 1.2.1.4. Multiplayer should work
+- Singleplayer-focused; verified on Core Keeper 1.2.1.5. Multiplayer should work
   but isn't fully verified.
 - All dig-spot biome variants currently share one arrow sprite.
 - The rod reflects what's currently in the world — it doesn't remember what

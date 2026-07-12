@@ -6,6 +6,21 @@ without strict adherence — entries describe what shipped per release, not
 every commit. The topmost `## [x.y.z]` entry is the version `upload.sh`
 publishes.
 
+## [1.0.0]
+
+First stable release — the dig-spot radar is now configurable in-game.
+
+### Added
+
+- **In-game settings** under Options → Mod Settings (via the Mod Settings Menu
+  framework): tune the radar live — detection range (10-60 tiles), maximum arrows
+  shown (1-15), and arrow size.
+
+### Changed
+
+- Now also requires the **Mod Settings Menu** mod (alongside the existing CoreLib
+  and Simple Crafting Pool Extender), which hosts the settings screen.
+
 ## [0.9.0] - 2026-06-07
 
 First public release — a deliberate pre-1.0 version. The functional scope is

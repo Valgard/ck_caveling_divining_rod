@@ -15,4 +15,5 @@ MonoBehaviour:
   modId: 6119768
   modSettings: {fileID: 11400000, guid: f56c378675d746c186b7231cec125e62, type: 2}
   logo: {fileID: 0}
-  summary: 
+  summary: "Caveling Divining Rod \u2014 held in your hotbar, shows a HUD arrow ring
+    to every nearby dig spot. Arrows fade and shrink with distance."
