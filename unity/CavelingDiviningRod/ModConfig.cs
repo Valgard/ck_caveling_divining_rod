@@ -17,16 +17,22 @@ namespace CavelingDiviningRod
         // brief pre-Bind window at mod load -> the hardcoded defaults below apply. Defensive:
         // the scanner/renderer run during gameplay, strictly after Bind, and the framework is
         // a hard dependency (never absent).
+        private SettingHandle<bool> _enabledHandle;
         private SettingHandle<float> _radiusHandle;
         private SettingHandle<int> _maxArrowsHandle;
         private SettingHandle<float> _arrowScaleHandle;
 
-        public void Bind(SettingHandle<float> radius, SettingHandle<int> maxArrows, SettingHandle<float> arrowScale)
+        public void Bind(SettingHandle<bool> enabled, SettingHandle<float> radius,
+            SettingHandle<int> maxArrows, SettingHandle<float> arrowScale)
         {
+            _enabledHandle = enabled;
             _radiusHandle = radius;
             _maxArrowsHandle = maxArrows;
             _arrowScaleHandle = arrowScale;
         }
+
+        // Master switch (default true). When false the radar renders nothing and the rod is not craftable.
+        public bool enabled => _enabledHandle != null ? _enabledHandle.Value : true;
 
         // Scan radius in world tiles. ~1-2 screens; sweet-spot between
         // "redundant with line of sight" and "background noise". Slider [10..60].

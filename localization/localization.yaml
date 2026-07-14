@@ -35,6 +35,10 @@ CavelingDiviningRod-Config:
     hint: "Section hint shown under the Caveling Divining Rod heading."
     en: "Tune the dig-spot radar - detection range, arrow count, and arrow size."
     de: "Passe den Grabstellen-Radar an - Reichweite, Pfeilanzahl und Pfeilgröße."
+  enabled:
+    hint: "Master on/off toggle label."
+    en: "Enabled"
+    de: "Aktiviert"
   radius:
     hint: "Slider label - dig-spot scan radius in tiles."
     en: "Detection range"
