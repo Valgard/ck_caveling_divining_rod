@@ -3,8 +3,8 @@
 All notable changes to this mod are documented in this file. The format is
 loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 without strict adherence — entries describe what shipped per release, not
-every commit. The topmost `## [x.y.z]` entry is the version `upload.sh`
-publishes.
+every commit. The topmost `## [x.y.z]` entry is the current published
+version.
 
 ## [1.1.0]
 
@@ -51,7 +51,7 @@ complete.
   or world-load screen is open. Pause-menu also hides it (intended).
 - **English and German localisation** for the item display-name and tooltip
   description. Adding more languages is a 3-line YAML diff (see README).
-- **Configurable visuals** via `unity/CavelingDiviningRod/ModConfig.cs`:
+- **Configurable visuals** via a `ModConfig.cs`:
   `radius`, `maxArrows`, `alphaNear/Far`, `scaleNear/Far`, `ringWorldRadius`,
   `arrowBaseScale`, `scanIntervalFrames`. Singleton API shape preserved for a
   future safe-IO config-loader.

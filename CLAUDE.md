@@ -33,22 +33,27 @@ rotates toward the spot as you move.
 
 ## Architecture
 
-Five runtime classes in the `CavelingDiviningRod` namespace, plus shared
+Six runtime classes in the `CavelingDiviningRod` namespace, plus shared
 editor helpers symlinked in from `../utils/`:
 
 - **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures
   the AssetBundle handle (arrow sprite lives there) and loads CoreLib's
-  `UserInterfaceModule` and `EntityModule`. Init appends the rod to Iron
-  Workbench's `canCraftObjects` list via `InjectCraftableObject` (pattern
-  lifted from Extra Pouches' `PouchPrefabModifier`). `ModObjectLoaded`
+  `UserInterfaceModule` and `EntityModule`. Init registers the Mod Settings
+  section, binds the setting handles (`ModConfig.Bind`), and injects the rod
+  into Iron Workbench's `canCraftObjects` list via `InjectCraftableObject`
+  (pattern lifted from Extra Pouches' `PouchPrefabModifier`) while the
+  `enabled` toggle is on — removing it live via `RemoveCraftableObject` when
+  the toggle flips off (wired to `enabled.OnChanged`). `ModObjectLoaded`
   captures the HUD prefab by GameObject name. `Update` lazy-instantiates
   the HUD prefab under `Manager.ui.chestInventoryUI.transform.parent`
   once the UIManager hierarchy is ready (same pattern as
-  ItemChecklist Iter-11.5), then polls the active-state and re-renders.
-- **`ModConfig`** — the settings adapter. Three player-facing knobs —
-  `radius` (Slider 10-60), `maxArrows` (Stepper 1-15), `arrowBaseScale`
-  (Slider 0.5-2.0) — are **live in-game settings** driven by the Mod
-  Settings Menu framework: `Init` registers them and binds their
+  ItemChecklist Iter-11.5), then polls the active-state and re-renders
+  (skipping the whole render path while the mod is toggled off).
+- **`ModConfig`** — the settings adapter. Four player-facing knobs — an
+  `enabled` master toggle plus `radius` (Slider 10-60), `maxArrows`
+  (Stepper 1-15), `arrowBaseScale` (Slider 0.5-2.0) — are **live in-game
+  settings** driven by the Mod Settings Menu framework: `Init` registers
+  them and binds their
   `SettingHandle`s here (`ModConfig.Bind`) so the getters return the live
   values (field -> property, so the scanner + renderer are unchanged). The
   framework persists them (via CoreLib) to
@@ -82,6 +87,14 @@ editor helpers symlinked in from `../utils/`:
   called per-frame from `CavelingDiviningRodMod.Update`: positions one
   SpriteRenderer per cached spot on a ring around the player-sprite
   origin and lerps alpha+scale linearly with distance.
+- **`RodGreyOutPatch`** — Harmony postfix on `InventorySlotUI.UpdateSlot`
+  (managed, not Burst). While `ModConfig.Instance.enabled` is false it dims
+  the rod's icon in every inventory slot to CK's native buy-slot grey
+  `(0.8, 0.8, 0.8, 0.5)`; when re-enabled it sets `__instance.dirty` so CK
+  recomputes the correct colour next frame. Both directions settle within
+  ~2 frames, no restart. Buy-slots are skipped (CK paints the identical
+  grey for unaffordable items). The `___icon` private-field injection is
+  sandbox-safe (reflection lives in trusted `0Harmony.dll`).
 - **Shared editor helpers** (`../utils/CLIBuildHelper.cs`,
   `CLIPublishHelper.cs`, `LocalizationGenerator.cs`, namespace
   `CoreKeeperModUtils`) — symlinked into `unity/CavelingDiviningRod/Editor/`
@@ -166,11 +179,12 @@ mod relies on that *are* sandbox-allowed:
 ## macOS / CrossOver
 
 The mod is deployed through the fake-mod.io workaround (see parent
-`../CLAUDE.md`). This mod's fake mod.io ID is **`9999996`** (the
-siblings `disable-durability` uses `9999999`, `faster-talents` uses
-`9999998`, `item-checklist` uses `9999997`,
-`simple-crafting-pool-extender` uses `9999995` — they must
-differ). Do not open the in-game Mods menu while a fake-ID install is
+`../CLAUDE.md`). This mod's fake mod.io ID is **`9999996`**; every sibling
+uses a distinct ID — `disable-durability` `9999999`, `faster-talents`
+`9999998`, `item-checklist` `9999997`, `simple-crafting-pool-extender`
+`9999995`, `faster-pet-talents` `9999994`, `reusable-cattle-box`
+`9999993`, `rebalance-key-crafting` `9999992`, `mod-settings-menu`
+`9999991`. Do not open the in-game Mods menu while a fake-ID install is
 active; re-run `../utils/build.sh` to restore if the cache is wiped.
 
 **Required dependencies:** all declared in `unity/CavelingDiviningRod.asset`'s
