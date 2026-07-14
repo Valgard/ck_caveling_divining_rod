@@ -154,9 +154,8 @@ namespace CavelingDiviningRod
 
         /// <summary>
         /// Append a CraftableObject to a vanilla workbench's canCraftObjects list,
-        /// making our modded item appear in its crafting UI. Lifted from
-        /// /tmp/extra-pouches/Scripts/Modifiers/PouchPrefabModifier.cs:91-103
-        /// (verified 2026-06-05).
+        /// making our modded item appear in its crafting UI. Pattern lifted from
+        /// the Extra Pouches mod's PouchPrefabModifier (verified 2026-06-05).
         /// </summary>
         private static void InjectCraftableObject(ObjectID station, CraftingAuthoring.CraftableObject craftable)
         {
