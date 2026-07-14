@@ -16,7 +16,9 @@ toward a nearby dig spot.
   fades and shrinks with distance, so the closest opportunity is always the
   brightest and biggest.
 - Configurable in-game. Open **Options → Mod Settings** to tune the radar live —
-  detection range, how many arrows show, and arrow size. No config files.
+  detection range, how many arrows show, and arrow size — or switch the rod off
+  entirely (its radar and Iron Workbench recipe disappear; a rod you already have
+  stays in your inventory, shown greyed out). No config files.
 - Any hotbar slot. Slots 1–10 all count — it doesn't have to be the active one.
 - Stays out of the way. Auto-hides during inventory, menus, and loading
   screens; it never overlaps the vanilla UI.

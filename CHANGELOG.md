@@ -6,6 +6,17 @@ without strict adherence — entries describe what shipped per release, not
 every commit. The topmost `## [x.y.z]` entry is the version `upload.sh`
 publishes.
 
+## [1.1.0]
+
+### Added
+
+- **Enabled toggle** under Options → Mod Settings. Turn the divining rod off
+  without uninstalling: the arrow-ring radar stops and the rod is removed from
+  the Iron Workbench recipe (a rod already in your inventory stays). Applies
+  live — no restart.
+- **The rod icon greys out while the mod is off** — a rod kept in your inventory
+  or a chest clearly reads as inactive at a glance.
+
 ## [1.0.0]
 
 First stable release — the dig-spot radar is now configurable in-game.
