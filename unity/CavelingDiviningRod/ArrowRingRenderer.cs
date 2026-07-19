@@ -40,6 +40,18 @@ namespace CavelingDiviningRod
         // Render-time so a runtime tweak via a future config-loader applies
         // without recompile.
 
+        // Iter-40 parity (2026-07-20): the ring-centre offset from the HUD anchor, matching CK's
+        // FIXED camera look-offset so the ring sits exactly on the player-sprite. CK renders the
+        // player a little above screen centre; hudRoot sits at world origin (= screen centre), so
+        // a constant nudge aligns them. uiCamera world units; shared with the ItemChecklist
+        // tracker (same camera → same value, calibrated in-game to 0.6). NOT a per-frame camera
+        // projection: the game world (XZ) and the HUD (uiCamera XY) are separate coordinate
+        // spaces with no clean WorldToViewportPoint between them (measured 2026-07-20 — only two
+        // cameras exist; the uiCamera maps the player's world-Y≈0 to a constant vp.y=0.5 and
+        // cannot see the game-world position).
+        private const float PlayerHudOffsetX = 0f;
+        private const float PlayerHudOffsetY = 0.6f;
+
         private readonly List<SpriteRenderer> _arrowPool = new List<SpriteRenderer>(8);
         private Sprite _arrowSprite;
         private int _hudLayer;
@@ -105,6 +117,14 @@ namespace CavelingDiviningRod
             float ringRadius = cfg.ringWorldRadius;
             float baseScale = cfg.arrowBaseScale;
 
+            // Iter-40 parity: centre the ring on the player-sprite via a constant offset (see
+            // PlayerHudOffsetX/Y) — NOT a per-frame camera projection (measured impossible:
+            // game-world XZ and HUD XY are separate spaces). hudRoot@origin already renders ~on
+            // the player; this nudge absorbs CK's fixed camera look-offset so each arrow's
+            // distance-from-player stays constant regardless of the spot bearing. Masked at this
+            // mod's larger ring radius, but now geometrically correct and consistent with ICL.
+            Vector3 ringCenter = new Vector3(PlayerHudOffsetX, PlayerHudOffsetY, 0f);
+
             for (int i = 0; i < _arrowPool.Count; i++)
             {
                 if (i >= cachedSpots.Count)
@@ -131,7 +151,7 @@ namespace CavelingDiviningRod
                 // Position on the ring (local coords; hudRoot is parented
                 // under chestInventoryUI.transform.parent, sitting at the
                 // HUD anchor in CK uiCamera space).
-                sr.transform.localPosition = new Vector3(
+                sr.transform.localPosition = ringCenter + new Vector3(
                     math.cos(bearing) * ringRadius,
                     math.sin(bearing) * ringRadius,
                     0f);
