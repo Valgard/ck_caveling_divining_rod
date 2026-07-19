@@ -45,3 +45,4 @@ docs/sprite-candidates/
 
 # LocalizationGenerator output (regenerated each build from localization/localization.yaml)
 unity/CavelingDiviningRod/Localization/Generated/
+.worktrees/
