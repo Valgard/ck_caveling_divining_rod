@@ -6,6 +6,18 @@ without strict adherence — entries describe what shipped per release, not
 every commit. The topmost `## [x.y.z]` entry is the current published
 version.
 
+## [1.1.1]
+
+### Fixed
+
+- **The arrow ring now centres on your character.** The dig-spot arrows are drawn
+  around the player instead of sitting slightly off to the side, so their
+  direction reads correctly at a glance.
+
+### Changed
+
+- **Refreshed rod and arrow artwork.**
+
 ## [1.1.0]
 
 ### Added
