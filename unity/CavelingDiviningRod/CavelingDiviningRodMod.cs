@@ -61,7 +61,8 @@ namespace CavelingDiviningRod
             // Register the radar-tuning settings; ModConfig reads these live handles (scanner +
             // renderer unchanged). Section uses the default AsDeclared sort, so builder-call order
             // IS render order: detection range, then arrow count, then arrow size.
-            ModSettings.Section(this)
+            ModSettings
+                .Section(this)
                 .Hint("Tune the dig-spot radar - detection range, arrow count, and arrow size.")
                 .Toggle(out var en, "enabled", true)
                 .Slider(out var radius, "radius", 10f, 60f, 30f, 5f, SliderDisplay.Number)
@@ -102,10 +103,7 @@ namespace CavelingDiviningRod
         {
             // Lazy-instantiate the HUD prefab once the UIManager hierarchy is
             // ready (same guard as ItemChecklistMod.Update, Iter-11.5).
-            if (_hudPrefab != null
-                && ArrowRingRenderer.Instance == null
-                && Manager.ui != null
-                && Manager.ui.chestInventoryUI != null)
+            if (_hudPrefab != null && ArrowRingRenderer.Instance == null && Manager.ui != null && Manager.ui.chestInventoryUI != null)
             {
                 Object.Instantiate(_hudPrefab, Manager.ui.chestInventoryUI.transform.parent);
             }
@@ -133,9 +131,7 @@ namespace CavelingDiviningRod
             DigSpotScanner.Instance?.Tick(playerPos.Value);
 
             if (ArrowRingRenderer.Instance != null)
-                ArrowRingRenderer.Instance.Render(
-                    playerPos.Value,
-                    DigSpotScanner.Instance.NearbySpots);
+                ArrowRingRenderer.Instance.Render(playerPos.Value, DigSpotScanner.Instance.NearbySpots);
         }
 
         /// <summary>
@@ -147,7 +143,8 @@ namespace CavelingDiviningRod
         private static float3? TryGetLocalPlayerPosition()
         {
             var p = Manager.main?.player;
-            if (p == null) return null;
+            if (p == null)
+                return null;
             var v = p.WorldPosition;
             return new float3(v.x, v.y, v.z);
         }
@@ -159,12 +156,13 @@ namespace CavelingDiviningRod
         /// </summary>
         private static void InjectCraftableObject(ObjectID station, CraftingAuthoring.CraftableObject craftable)
         {
-            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase)
-                .First(p => p.ObjectInfo.objectID == station);
+            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase).First(p => p.ObjectInfo.objectID == station);
             var authoring = prefab.ObjectInfo.prefabInfos[0].ecsPrefab;
-            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting)) return;
+            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+                return;
 
-            if (crafting.canCraftObjects.Exists(x => x.moddedObjectID == craftable.moddedObjectID)) return;
+            if (crafting.canCraftObjects.Exists(x => x.moddedObjectID == craftable.moddedObjectID))
+                return;
 
             var emptyIndex = crafting.canCraftObjects.FindIndex(x => x.objectID == ObjectID.None);
             if (emptyIndex > -1)
@@ -181,23 +179,26 @@ namespace CavelingDiviningRod
         /// </summary>
         private static void ApplyCraftable(bool on)
         {
-            if (on) InjectCraftableObject(
-                ObjectID.IronWorkBench,
-                new CraftingAuthoring.CraftableObject
-                {
-                    objectID = ObjectID.None,
-                    moddedObjectID = "CavelingDiviningRod",
-                    amount = 1,
-                });
-            else RemoveCraftableObject(ObjectID.IronWorkBench, "CavelingDiviningRod");
+            if (on)
+                InjectCraftableObject(
+                    ObjectID.IronWorkBench,
+                    new CraftingAuthoring.CraftableObject
+                    {
+                        objectID = ObjectID.None,
+                        moddedObjectID = "CavelingDiviningRod",
+                        amount = 1,
+                    }
+                );
+            else
+                RemoveCraftableObject(ObjectID.IronWorkBench, "CavelingDiviningRod");
         }
 
         private static void RemoveCraftableObject(ObjectID station, string moddedObjectID)
         {
-            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase)
-                .First(p => p.ObjectInfo.objectID == station);
+            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase).First(p => p.ObjectInfo.objectID == station);
             var authoring = prefab.ObjectInfo.prefabInfos[0].ecsPrefab;
-            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting)) return;
+            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+                return;
             crafting.canCraftObjects.RemoveAll(x => x.moddedObjectID == moddedObjectID);
         }
     }

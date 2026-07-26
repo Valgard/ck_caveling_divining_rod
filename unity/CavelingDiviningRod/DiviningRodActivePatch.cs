@@ -40,18 +40,22 @@ namespace CavelingDiviningRod
             if (_rodId == ObjectID.None)
             {
                 _rodId = API.Authoring.GetObjectID(OBJECT_NAME);
-                if (_rodId == ObjectID.None) return false;
+                if (_rodId == ObjectID.None)
+                    return false;
             }
 
             var p = Manager.main?.player;
-            if (p == null) return false;
+            if (p == null)
+                return false;
 
             var inv = p.playerInventoryHandler;
-            if (inv == null) return false;
+            if (inv == null)
+                return false;
 
             for (int i = p.hotbarStartIndex; i < p.hotbarEndIndex; i++)
             {
-                if (inv.GetObjectData(i).objectID == _rodId) return true;
+                if (inv.GetObjectData(i).objectID == _rodId)
+                    return true;
             }
             return false;
         }

@@ -22,8 +22,7 @@ namespace CavelingDiviningRod
         private SettingHandle<int> _maxArrowsHandle;
         private SettingHandle<float> _arrowScaleHandle;
 
-        public void Bind(SettingHandle<bool> enabled, SettingHandle<float> radius,
-            SettingHandle<int> maxArrows, SettingHandle<float> arrowScale)
+        public void Bind(SettingHandle<bool> enabled, SettingHandle<float> radius, SettingHandle<int> maxArrows, SettingHandle<float> arrowScale)
         {
             _enabledHandle = enabled;
             _radiusHandle = radius;

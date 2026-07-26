@@ -65,21 +65,25 @@ namespace CavelingDiviningRod
 
         private static void Postfix(InventorySlotUI __instance, SpriteRenderer ___icon)
         {
-            if (___icon == null) return;
+            if (___icon == null)
+                return;
 
             // Leave shop buy-slots to CK: it paints the identical grey for
             // unaffordable items, so self-correcting there could loop.
-            if (__instance.slotType == ItemSlotsUIType.BuySlot) return;
+            if (__instance.slotType == ItemSlotsUIType.BuySlot)
+                return;
 
             if (_rodId == ObjectID.None)
             {
                 _rodId = API.Authoring.GetObjectID(OBJECT_NAME);
-                if (_rodId == ObjectID.None) return;
+                if (_rodId == ObjectID.None)
+                    return;
             }
 
             // GetObjectData() returns default (objectID == ObjectID.None) for an
             // empty slot, so an empty slot never matches the rod.
-            if (__instance.GetObjectData().objectID != _rodId) return;
+            if (__instance.GetObjectData().objectID != _rodId)
+                return;
 
             if (!ModConfig.Instance.enabled)
             {

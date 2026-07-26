@@ -36,7 +36,12 @@ namespace CavelingDiviningRod
         private readonly List<float3> _nearbySpots = new List<float3>();
 
         // Scratch buffer for the per-scan distance sort (avoids GC churn).
-        private struct SpotEntry { public float3 Position; public float DistanceSq; }
+        private struct SpotEntry
+        {
+            public float3 Position;
+            public float DistanceSq;
+        }
+
         private readonly List<SpotEntry> _spotsBuffer = new List<SpotEntry>(32);
 
         // Frame-throttle state.
@@ -80,10 +85,13 @@ namespace CavelingDiviningRod
             {
                 try
                 {
-                    using var probeQuery = w.EntityManager.CreateEntityQuery(
-                        ComponentType.ReadOnly<DiggableCD>());
+                    using var probeQuery = w.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<DiggableCD>());
                     int n = probeQuery.CalculateEntityCount();
-                    if (n > bestCount) { bestCount = n; bestWorld = w; }
+                    if (n > bestCount)
+                    {
+                        bestCount = n;
+                        bestWorld = w;
+                    }
                 }
                 catch (System.Exception e)
                 {
@@ -117,15 +125,22 @@ namespace CavelingDiviningRod
             {
                 try
                 {
-                    using var q = w.EntityManager.CreateEntityQuery(
-                        ComponentType.ReadOnly<DiggableCD>());
+                    using var q = w.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<DiggableCD>());
                     int n = q.CalculateEntityCount();
-                    if (n > bestCount) { bestCount = n; bestWorld = w; }
+                    if (n > bestCount)
+                    {
+                        bestCount = n;
+                        bestWorld = w;
+                    }
                 }
-                catch (System.Exception) { /* ignored */ }
+                catch (System.Exception)
+                { /* ignored */
+                }
             }
-            if (bestWorld == null || bestCount <= 0) return;
-            if (bestWorld == _world) return;
+            if (bestWorld == null || bestCount <= 0)
+                return;
+            if (bestWorld == _world)
+                return;
             PinWorld(bestWorld, bestCount, isReprobe: true);
         }
 
@@ -140,7 +155,8 @@ namespace CavelingDiviningRod
         /// </summary>
         public void Tick(float3 playerPos)
         {
-            if (!_initialized) return;
+            if (!_initialized)
+                return;
 
             _framesSinceLastScan++;
             if (_framesSinceLastScan < ModConfig.Instance.scanIntervalFrames)
@@ -158,7 +174,8 @@ namespace CavelingDiviningRod
 
         private void Scan(float3 playerPos)
         {
-            if (_world == null) return;
+            if (_world == null)
+                return;
 
             // Re-probe World.All every ~30 scans (= ~7.5s at 15-frame throttle)
             // if our pinned world is currently empty. The InitPatch fires on
@@ -172,7 +189,8 @@ namespace CavelingDiviningRod
                 {
                     _scansSinceLastReprobe = 0;
                     Reprobe();
-                    if (_world == null) return;
+                    if (_world == null)
+                        return;
                 }
             }
             else
@@ -190,7 +208,8 @@ namespace CavelingDiviningRod
             for (int i = 0; i < entities.Length; i++)
             {
                 var objectData = em.GetComponentData<ObjectDataCD>(entities[i]);
-                if (!IsDiggingSpot(objectData.objectID)) continue;
+                if (!IsDiggingSpot(objectData.objectID))
+                    continue;
 
                 var pos = em.GetComponentData<LocalTransform>(entities[i]).Position;
                 // CK top-down is XZ plane; y is height (=0 for ground entities).
@@ -210,11 +229,13 @@ namespace CavelingDiviningRod
             if (_spotsBuffer.Count > maxArrows)
             {
                 _spotsBuffer.Sort((a, b) => a.DistanceSq.CompareTo(b.DistanceSq));
-                for (int i = 0; i < maxArrows; i++) _nearbySpots.Add(_spotsBuffer[i].Position);
+                for (int i = 0; i < maxArrows; i++)
+                    _nearbySpots.Add(_spotsBuffer[i].Position);
             }
             else
             {
-                for (int i = 0; i < _spotsBuffer.Count; i++) _nearbySpots.Add(_spotsBuffer[i].Position);
+                for (int i = 0; i < _spotsBuffer.Count; i++)
+                    _nearbySpots.Add(_spotsBuffer[i].Position);
             }
         }
 
@@ -250,8 +271,10 @@ namespace CavelingDiviningRod
         [HarmonyPostfix]
         private static void Postfix(PlayerController __instance)
         {
-            if (!__instance.isLocal) return;
-            if (DigSpotScanner.Instance == null) return;
+            if (!__instance.isLocal)
+                return;
+            if (DigSpotScanner.Instance == null)
+                return;
 
             __instance.StartCoroutine(InitWhenReady());
         }

@@ -65,21 +65,24 @@ namespace CavelingDiviningRod
             {
                 // Pugstorm's AssetBundle path mapping is empirically inconsistent
                 // across mods (some use bare names, others full paths). Try both:
-                _arrowSprite = bundle.LoadAsset<Sprite>("arrow")
+                _arrowSprite =
+                    bundle.LoadAsset<Sprite>("arrow")
                     ?? bundle.LoadAsset<Sprite>("Assets/CavelingDiviningRod/Art/arrow.png")
                     ?? bundle.LoadAsset<Sprite>("arrow.png");
             }
             if (_arrowSprite == null)
                 Debug.LogError(
-                    "[CavelingDiviningRod] arrow sprite not found in AssetBundle. " +
-                    "Renderer will be blank. Tried names: 'arrow', " +
-                    "'Assets/CavelingDiviningRod/Art/arrow.png', 'arrow.png'. " +
-                    "EarlyInit's asset enumeration log shows the real names.");
+                    "[CavelingDiviningRod] arrow sprite not found in AssetBundle. "
+                        + "Renderer will be blank. Tried names: 'arrow', "
+                        + "'Assets/CavelingDiviningRod/Art/arrow.png', 'arrow.png'. "
+                        + "EarlyInit's asset enumeration log shows the real names."
+                );
         }
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (Instance == this)
+                Instance = null;
         }
 
         protected override void LateUpdate()
@@ -90,12 +93,15 @@ namespace CavelingDiviningRod
                 // CalcGameplayUITargetScaleMultiplier (returns (0,0,0) for
                 // mod HUDs). All five conditions must hold:
                 bool show =
-                    Manager.sceneHandler != null && Manager.sceneHandler.isInGame &&
-                    Manager.main != null && Manager.main.player != null &&
-                    !Manager.ui.isAnyInventoryShowing &&
-                    !Manager.menu.IsAnyMenuActive() &&
-                    DiviningRodActivePatch.IsActive;
-                if (hudRoot.activeSelf != show) hudRoot.SetActive(show);
+                    Manager.sceneHandler != null
+                    && Manager.sceneHandler.isInGame
+                    && Manager.main != null
+                    && Manager.main.player != null
+                    && !Manager.ui.isAnyInventoryShowing
+                    && !Manager.menu.IsAnyMenuActive()
+                    && DiviningRodActivePatch.IsActive;
+                if (hudRoot.activeSelf != show)
+                    hudRoot.SetActive(show);
             }
             base.LateUpdate();
         }
@@ -108,7 +114,8 @@ namespace CavelingDiviningRod
         /// </summary>
         public void Render(float3 playerWorldPos, IReadOnlyList<float3> cachedSpots)
         {
-            if (hudRoot == null || !hudRoot.activeSelf) return;
+            if (hudRoot == null || !hudRoot.activeSelf)
+                return;
 
             EnsurePoolSize(cachedSpots.Count);
 
@@ -146,19 +153,16 @@ namespace CavelingDiviningRod
                 float bearing = math.atan2(delta.z, delta.x);
 
                 var sr = _arrowPool[i];
-                if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);
+                if (!sr.gameObject.activeSelf)
+                    sr.gameObject.SetActive(true);
 
                 // Position on the ring (local coords; hudRoot is parented
                 // under chestInventoryUI.transform.parent, sitting at the
                 // HUD anchor in CK uiCamera space).
-                sr.transform.localPosition = ringCenter + new Vector3(
-                    math.cos(bearing) * ringRadius,
-                    math.sin(bearing) * ringRadius,
-                    0f);
+                sr.transform.localPosition = ringCenter + new Vector3(math.cos(bearing) * ringRadius, math.sin(bearing) * ringRadius, 0f);
 
                 // Arrow sprite assumed to "point right" (+X) by default.
-                sr.transform.localRotation = Quaternion.Euler(0, 0,
-                    math.degrees(bearing));
+                sr.transform.localRotation = Quaternion.Euler(0, 0, math.degrees(bearing));
 
                 // Linear lerp on scale + alpha — Spec § Distance encoding.
                 float scale = baseScale * math.lerp(cfg.scaleNear, cfg.scaleFar, t);
@@ -187,7 +191,7 @@ namespace CavelingDiviningRod
             {
                 var go = new GameObject($"Arrow_{_arrowPool.Count}");
                 go.transform.SetParent(hudRoot.transform, false);
-                go.layer = _hudLayer;   // Spike-1 Finding 1 — HUD layer (27)
+                go.layer = _hudLayer; // Spike-1 Finding 1 — HUD layer (27)
 
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _arrowSprite;
