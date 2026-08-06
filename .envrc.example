@@ -47,7 +47,7 @@ export MOD_REPO_ROOT="$PWD"
 # CLIPublishHelper, so a value dropped here is removed on mod.io. Valid:
 # Visual, Audio, Item, NPC, Quality of Life, Overhaul, Language, World,
 # Library, Other.
-export CK_MODIO_TYPE="Item|Quality of Life"
+export CK_MODIO_TYPE="Item|Visual|Quality of Life"
 
 # --- Localisation -----------------------------------------------------------
 # LOC_TABLE (the shared CK language-address table) is inherited from the parent.
