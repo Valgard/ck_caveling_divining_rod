@@ -49,6 +49,11 @@ export MOD_REPO_ROOT="$PWD"
 # Library, Other.
 export CK_MODIO_TYPE="Item|Visual|Quality of Life"
 
+# Forum tags for this mod's thread in the Core Keeper Discord's
+# #available-mods channel — PIPE-separated, because "Misc / Other" contains
+# spaces. Read by utils/discord_post.py; Discord allows at most five.
+export CK_DISCORD_TAGS="Mining|Utilities|Equipment"
+
 # --- Localisation -----------------------------------------------------------
 # LOC_TABLE (the shared CK language-address table) is inherited from the parent.
 export LOC_YAML="$PWD/localization/localization.yaml"
