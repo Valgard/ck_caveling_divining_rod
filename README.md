@@ -20,7 +20,7 @@ No clicking, no use-action — the rod works passively while held.
   sits in any hotbar slot.
 - **Auto-hides during inventory / menus / load screens** — never overlaps the
   Vanilla UI.
-- **Configurable in-game.** Open **Options → Mod Settings** to tune the radar
+- **Configurable in-game.** Open **Options → Mod settings** to tune the radar
   live — detection range, arrow count, and arrow size — or switch the rod off
   entirely (its radar and Iron Workbench recipe disappear; a rod you already
   have stays, shown greyed out). No config files.
@@ -36,7 +36,7 @@ No clicking, no use-action — the rod works passively while held.
   show a 4th+ tab when mods (this one or others) add new items to a vanilla
   recipe list.
 - *Mod Settings Menu* — required dependency. Hosts the in-game settings
-  screen (Options → Mod Settings) where the radar is tuned.
+  screen (Options → Mod settings) where the radar is tuned.
 
 ## Installation
 

@@ -15,7 +15,7 @@ toward a nearby dig spot.
 - Distance at a glance. The nearest spots are shown (5 by default). Each arrow
   fades and shrinks with distance, so the closest opportunity is always the
   brightest and biggest.
-- Configurable in-game. Open **Options → Mod Settings** to tune the radar live —
+- Configurable in-game. Open **Options → Mod settings** to tune the radar live —
   detection range, how many arrows show, and arrow size — or switch the rod off
   entirely (its radar and Iron Workbench recipe disappear; a rod you already have
   stays in your inventory, shown greyed out). No config files.

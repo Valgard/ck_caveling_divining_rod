@@ -38,7 +38,7 @@ editor helpers symlinked in from `../utils/`:
 
 - **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures
   the AssetBundle handle (arrow sprite lives there) and loads CoreLib's
-  `UserInterfaceModule` and `EntityModule`. Init registers the Mod Settings
+  `UserInterfaceModule` and `EntityModule`. Init registers the Mod settings
   section, binds the setting handles (`ModConfig.Bind`), and injects the rod
   into Iron Workbench's `canCraftObjects` list via `InjectCraftableObject`
   (pattern lifted from Extra Pouches' `PouchPrefabModifier`) while the

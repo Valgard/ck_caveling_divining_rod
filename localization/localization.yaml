@@ -27,7 +27,7 @@ Items:
     en: "A copper-and-iron dowsing rod. Old Caveling work; the iron tugs near anything worth digging up."
     de: "Eine Wünschelrute aus Kupfer und Eisen. Alte Caveling-Arbeit; das Eisen zieht zu allem, was es sich zu graben lohnt."
 
-# Mod Settings Menu section (Options -> Mod Settings). The framework looks up each
+# Mod Settings Menu section (Options -> Mod settings). The framework looks up each
 # SETTING label by `<ModId>-Config/<key>` and the section HINT by `<ModId>-Config/_hint`.
 # Slider/Stepper values render numerically, so (unlike a Choice) no per-option terms are needed.
 CavelingDiviningRod-Config:

@@ -15,7 +15,7 @@ Iron-tier by design — about the point where basic metalworking is set up.
 
 ## Settings
 
-**Options → Mod Settings** — detection range (30 tiles default), how many
+**Options → Mod settings** — detection range (30 tiles default), how many
 arrows show (5 default), arrow size, or switch the rod off entirely.
 
 ## Good to know
