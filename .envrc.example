@@ -51,6 +51,13 @@ export CK_MODIO_TYPE="Item|Visual|Quality of Life"
 # spaces. Read by utils/discord_post.py; Discord allows at most five.
 export CK_DISCORD_TAGS="Mining|Utilities|Equipment"
 
+# Images and clips for the post, beyond the logo — PIPE-separated, in the order
+# they should appear. A relative path becomes an attachment, an http(s) URL
+# becomes its own follow-up message (the only route for a clip past Discord's
+# upload ceiling). Empty is legitimate here, unlike CK_DISCORD_TAGS: it means
+# the mod has nothing to show beyond its logo.
+export CK_DISCORD_MEDIA="sources/caveling-divining-rod-arrow.png|sources/caveling-divining-rod-found.png|sources/caveling-divining-rod-recipe.png"
+
 # --- Localisation -----------------------------------------------------------
 # LOC_TABLE (the shared CK language-address table) is inherited from the parent.
 export LOC_YAML="$PWD/localization/localization.yaml"
