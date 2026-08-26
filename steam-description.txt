@@ -1,0 +1,40 @@
+[h1]Caveling Divining Rod[/h1]
+
+The Caveling Divining Rod is a craftable dowsing tool that works the moment it's in your hotbar — no clicking, no charges, no use-action. While you're holding it in any hotbar slot, a ring of golden arrows appears around your character, each one pointing toward a nearby dig spot.
+
+[b]It shows what's in the world right now, not a memory of what you've dug.[/b] The rod doesn't track which spots you've already excavated — clear one out and it simply drops off the ring. Think of it as live radar, not a checklist.
+
+Up to five of the nearest dig spots are shown by default, within a 30-tile radius. The closer a spot is, the brighter and bigger its arrow, so the ring always draws your eye to the nearest opportunity first. It works from any of your ten hotbar slots, not only the one you have equipped, hides itself automatically during inventory screens, menus, and loading, and never overlaps the game's own UI.
+
+[h2]Crafting[/h2]
+
+Craftable at an Iron Workbench:
+
+[list]
+[*] 4× Copper Bar
+[*] 1× Iron Bar
+[*] 1× Mechanical Part
+[*] 5× Slime
+[/list]
+
+Iron-tier balanced — you'll have what you need once basic metalworking is set up.
+
+[h2]Settings[/h2]
+
+Open Options → Mod settings to tune detection range, how many arrows show, and arrow size — or to switch the rod off entirely. Turning it off removes its radar and its Iron Workbench recipe; a rod you already own stays in your inventory, shown greyed out.
+
+[b]Multiplayer:[/b] developed and tested mainly in singleplayer. It's expected to work in multiplayer too, but install it on both the client and the server either way.
+
+[h2]Requirements[/h2]
+
+[list]
+[*] CoreLib (required)
+[*] Simple Crafting Pool Extender (required) — lets the Iron Workbench show the extra crafting tab this rod adds
+[*] Mod Settings Menu (required) — hosts the in-game settings screen
+[/list]
+
+These are listed as required items on this Workshop page — Steam will offer to install them alongside the mod.
+
+[hr][/hr]
+
+Built with the official Pugstorm Core Keeper Mod SDK. Personal-use, non-commercial (Core Keeper EULA). Not affiliated with or endorsed by Pugstorm.
