@@ -25,16 +25,6 @@ Open Options → Mod settings to tune detection range, how many arrows show, and
 
 [b]Multiplayer:[/b] developed and tested mainly in singleplayer. It's expected to work in multiplayer too, but install it on both the client and the server either way.
 
-[h2]Requirements[/h2]
-
-[list]
-[*] CoreLib (required)
-[*] Simple Crafting Pool Extender (required) — lets the Iron Workbench show the extra crafting tab this rod adds
-[*] Mod Settings Menu (required) — hosts the in-game settings screen
-[/list]
-
-These are listed as required items on this Workshop page — Steam will offer to install them alongside the mod.
-
 [hr][/hr]
 
 Built with the official Pugstorm Core Keeper Mod SDK. Personal-use, non-commercial (Core Keeper EULA). Not affiliated with or endorsed by Pugstorm.
