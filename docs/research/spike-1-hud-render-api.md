@@ -166,7 +166,8 @@ Key observations:
   `Awake` sets. This is a single-frame-safe pattern (no double-instantiation risk).
 - Parent is `chestInventoryUI.transform.parent` — the `IngameUI` root. This is the
   canonical mount point for both modal and non-modal mod UIs.
-- `Object.Instantiate` (not `UserInterfaceModule.RegisterModUI`) — CoreLib never sees this instance.
+- `Object.Instantiate` (not `UserInterfaceModule.RegisterModUI`) — CoreLib never
+  sees this instance.
 
 ---
 

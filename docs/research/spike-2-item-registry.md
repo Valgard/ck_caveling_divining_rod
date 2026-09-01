@@ -15,7 +15,8 @@ Local copy: `/tmp/extra-pouches/` (re-download via Task B2.1 if gone).
 
 ## Verified ObjectIDs (`Pug.Base.dll` `ObjectID` enum, decompile 2026-06-05)
 
-Confirmed in `CoreKeeperDecompile/Pug.Base.decompiled.cs` lines 2357–2681 (enum starts line 2099):
+Confirmed in `CoreKeeperDecompile/Pug.Base.decompiled.cs` lines 2357–2681 (enum
+starts line 2099):
 
 | Recipe entry | Enum constant | Value |
 |---|---|---|
@@ -34,7 +35,8 @@ Note: `AreaLevel.Slime = 0` exists in a different enum — not a collision.
   (`List<CraftingObject>` of `{objectName: string, amount: int}`).
 - Runtime call appends the item to the workbench's `canCraftObjects` list via the
   `InjectCraftableObject` helper.
-- No CoreLib involvement for item-registry. CoreLib is needed only for HUD (`UserInterfaceModule`).
+- No CoreLib involvement for item-registry. CoreLib is needed only for HUD
+  (`UserInterfaceModule`).
 
 ## `CraftableObject` struct (verbatim, `Pug.ECS.Authoring.dll`, line 1199)
 
