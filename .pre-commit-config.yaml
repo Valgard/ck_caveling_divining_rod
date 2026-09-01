@@ -11,8 +11,8 @@ repos:
                 - pre-push
 
           # Both checkers live in the parent repo, not here: this mod repo sits
-          # inside it and already reaches for ../utils/ to build and link. It
-          # each take this repo's root, so the scope is `git ls-files` here.
+          # inside it and already reaches for ../utils/ to build and link. Each
+          # takes this repo's root, so the scope is `git ls-files` here.
           - id: docs-links
             name: docs links
             entry: uv run --frozen --project .. ../utils/check_docs_links.py .
