@@ -1,7 +1,7 @@
 # Spike 3 — `DiggingSpot` ECS component + scanner lifecycle anchors
 
-**Date:** 2026-06-05
-**Status:** COMPLETE — all three coupled questions resolved.
+**Date:** 2026-06-05 **Status:** COMPLETE — all three coupled questions
+resolved.
 
 ---
 
@@ -228,8 +228,9 @@ extended to cover all six biome variants.
 
 **Confirmed in use by CK:** Multiple systems in `Pug.Other.decompiled.cs` join
 `LocalTransform` with `ObjectDataCD` in their `EntityQueryBuilder` (e.g.,
-`DropSelfJob`, line 88893: `entityQueryBuilder2 = entityQueryBuilder2.WithAll<LocalTransform>()`).
-The standard `LocalTransform.Position` field is `float3`.
+`DropSelfJob`, line 88893: `entityQueryBuilder2 =
+entityQueryBuilder2.WithAll<LocalTransform>()`). The standard
+`LocalTransform.Position` field is `float3`.
 
 Usage pattern in scanner:
 
@@ -336,20 +337,20 @@ Burst interaction required.
 
 ## Three coupled questions — verified answers
 
-1. **Which component carries dig-spot identity?**
-   No dedicated `DiggingSpotCD` exists. Identity is carried by `ObjectDataCD.objectID`
-   (six `ObjectID` enum values: 5530, 5532–5536). Filter in the job body via
+1. **Which component carries dig-spot identity?** No dedicated `DiggingSpotCD`
+   exists. Identity is carried by `ObjectDataCD.objectID` (six `ObjectID` enum
+   values: 5530, 5532–5536). Filter in the job body via
    `IsDiggingSpot(objectData.objectID)`. Use `DiggableCD` as an archetype
    pre-filter in the query builder.
 
-2. **Which anchor safely starts the scanner?**
-   Harmony postfix on `PlayerController.OnOccupied` via `__instance.StartCoroutine`.
-   Earlier anchors NRE. Proven by ItemChecklist (D2 anchor, Iter-3.6 diagnose).
+2. **Which anchor safely starts the scanner?** Harmony postfix on
+   `PlayerController.OnOccupied` via `__instance.StartCoroutine`. Earlier
+   anchors NRE. Proven by ItemChecklist (D2 anchor, Iter-3.6 diagnose).
 
-3. **Which wait gates the first ECS tick?**
-   `WaitUntil(() => Manager.main != null && Manager.main.player != null)` —
-   the CK-native equivalent of `ClientWorldStateSystem.HasRunAtLeastOnce`
-   (the latter is ItemBrowser-internal, inaccessible from mod code).
+3. **Which wait gates the first ECS tick?** `WaitUntil(() => Manager.main !=
+   null && Manager.main.player != null)` — the CK-native equivalent of
+   `ClientWorldStateSystem.HasRunAtLeastOnce` (the latter is
+   ItemBrowser-internal, inaccessible from mod code).
 
 All three questions answered. `DigSpotScannerInitPatch` skeleton is ready for C3
 to drop in. `DigSpotScanner.GetDigSpotPositions` skeleton provides the

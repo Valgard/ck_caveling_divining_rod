@@ -30,8 +30,10 @@ Note: `AreaLevel.Slime = 0` exists in a different enum — not a collision.
 ## Architecture confirmed
 
 - Item is an Editor-authored prefab (`ObjectAuthoring` + `InventoryItemAuthoring`).
-- Recipe materials live on `InventoryItemAuthoring.requiredObjectsToCraft` (`List<CraftingObject>` of `{objectName: string, amount: int}`).
-- Runtime call appends the item to the workbench's `canCraftObjects` list via the `InjectCraftableObject` helper.
+- Recipe materials live on `InventoryItemAuthoring.requiredObjectsToCraft`
+  (`List<CraftingObject>` of `{objectName: string, amount: int}`).
+- Runtime call appends the item to the workbench's `canCraftObjects` list via the
+  `InjectCraftableObject` helper.
 - No CoreLib involvement for item-registry. CoreLib is needed only for HUD (`UserInterfaceModule`).
 
 ## `CraftableObject` struct (verbatim, `Pug.ECS.Authoring.dll`, line 1199)
@@ -56,7 +58,8 @@ public struct CraftableObject
 }
 ```
 
-`moddedObjectID` is only active when `objectID == ObjectID.None`. This is the correct field to use for modded items (not yet assigned a vanilla `ObjectID`).
+`moddedObjectID` is only active when `objectID == ObjectID.None`. This is the correct
+field to use for modded items (not yet assigned a vanilla `ObjectID`).
 
 ## `InjectCraftableObject` helper (verbatim, `PouchPrefabModifier.cs` lines 91–103)
 

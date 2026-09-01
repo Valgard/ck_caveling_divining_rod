@@ -30,8 +30,7 @@ No clicking, no use-action — the rod works passively while held.
 ## Requirements
 
 - Core Keeper (verified on 1.2.1.5)
-- [CoreLib](https://mod.io/g/corekeeper/m/corelib) — required dependency
-  (item registry + entity mapping)
+- [CoreLib](https://mod.io/g/corekeeper/m/corelib) — required dependency (item registry + entity mapping)
 - *Simple Crafting Pool Extender* — required dependency. Lets workbenches
   show a 4th+ tab when mods (this one or others) add new items to a vanilla
   recipe list.
@@ -60,10 +59,10 @@ all be installed alongside this mod.
 - **No multi-icon dig-spot variants.** All six vanilla dig-spot variants
   (`DiggingSpot`, `…Nature`, `…Sea`, `…Desert`, `…Lava`, `…Excavation`) share
   one arrow sprite. A per-biome arrow variant is a 1.x candidate.
-- **Singleplayer focus.** Tested in singleplayer; multiplayer behaviour has
-  not been verified end-to-end. The ECS-side query
-  picks the world with the most dig-spot entities, which should work on both
-  client and dedicated server, but corner cases may exist.
+- **Singleplayer focus.** Tested in singleplayer; multiplayer behaviour has not
+  been verified end-to-end. The ECS-side query picks the world with the most
+  dig-spot entities, which should work on both client and dedicated server, but
+  corner cases may exist.
 - **No save-game / inventory state.** The rod does not remember which spots
   you've dug — it shows whatever is currently spawned in the world.
 

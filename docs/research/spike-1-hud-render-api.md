@@ -160,9 +160,12 @@ public void Update()
 
 Key observations:
 
-- `hudPrefab` field is `private static` — the prefab reference is held in the mod class, not the HUD class.
-- The instantiation guard checks `ItemChecklistHud.Instance == null` — which the HUD's `Awake` sets. This is a single-frame-safe pattern (no double-instantiation risk).
-- Parent is `chestInventoryUI.transform.parent` — the `IngameUI` root. This is the canonical mount point for both modal and non-modal mod UIs.
+- `hudPrefab` field is `private static` — the prefab reference is held in the mod class,
+  not the HUD class.
+- The instantiation guard checks `ItemChecklistHud.Instance == null` — which the HUD's
+  `Awake` sets. This is a single-frame-safe pattern (no double-instantiation risk).
+- Parent is `chestInventoryUI.transform.parent` — the `IngameUI` root. This is the
+  canonical mount point for both modal and non-modal mod UIs.
 - `Object.Instantiate` (not `UserInterfaceModule.RegisterModUI`) — CoreLib never sees this instance.
 
 ---
@@ -173,20 +176,32 @@ Key observations:
 
 The architectural key from this section:
 
-- Modal windows use `RegisterModUI` and `OpenModUI` — CoreLib controls their lifecycle. They render on layer 5 and CoreLib moves them to `initialInterfacePosition` (z = 10) when shown.
-- Always-on HUD does NOT use `RegisterModUI`. It bypasses `UserInterfaceModule` entirely and is self-managed.
-- **Why the same parent works for both:** `chestInventoryUI.transform.parent` is the `IngameUI` root. CoreLib mounts modal UIs there too. The difference is not the parent but the layer (5 vs 27) and how the object is activated.
-- The parent-transform choice matters for z: `IngameUI` sits at world z = −10, so a child at local z = 10 lands at world z = 0.
+- Modal windows use `RegisterModUI` and `OpenModUI` — CoreLib controls their lifecycle.
+  They render on layer 5 and CoreLib moves them to `initialInterfacePosition` (z = 10)
+  when shown.
+- Always-on HUD does NOT use `RegisterModUI`. It bypasses `UserInterfaceModule` entirely
+  and is self-managed.
+- **Why the same parent works for both:** `chestInventoryUI.transform.parent` is the
+  `IngameUI` root. CoreLib mounts modal UIs there too. The difference is not the parent
+  but the layer (5 vs 27) and how the object is activated.
+- The parent-transform choice matters for z: `IngameUI` sits at world z = −10, so a
+  child at local z = 10 lands at world z = 0.
 
 ---
 
 ## Finding 1 — Unity Layer 27 (HUD), not Layer 5 (UI)
 
-**Symptom if ignored:** `SpriteRenderer.isVisible` reports `true` but nothing draws during gameplay. The uiCamera only draws layer 5 ("UI") when CoreLib's modal open-path activates it; during ordinary gameplay layer 5 is not in the camera's culling mask.
+**Symptom if ignored:** `SpriteRenderer.isVisible` reports `true` but nothing draws
+during gameplay. The uiCamera only draws layer 5 ("UI") when CoreLib's modal open-path
+activates it; during ordinary gameplay layer 5 is not in the camera's culling mask.
 
-**Fix:** Set every GameObject in the HUD prefab to Unity layer 27 (CK's "HUD" layer). In the prefab, this is the `m_Layer` field; at runtime `gameObject.layer = LayerMask.NameToLayer("HUD")` (= 27 in stock CK).
+**Fix:** Set every GameObject in the HUD prefab to Unity layer 27 (CK's "HUD" layer). In
+the prefab, this is the `m_Layer` field; at runtime `gameObject.layer =
+LayerMask.NameToLayer("HUD")` (= 27 in stock CK).
 
-**Why it's free:** being on layer 27 means `CameraManager.ShowHUD(false)` automatically culls the HUD element together with the rest of the gameplay HUD — no extra mod code needed to suppress it on cutscenes or loading.
+**Why it's free:** being on layer 27 means `CameraManager.ShowHUD(false)` automatically
+culls the HUD element together with the rest of the gameplay HUD — no extra mod code
+needed to suppress it on cutscenes or loading.
 
 **Source quote (verbatim from `gotchas.md § HUD Counter (Iter-11.5)`):**
 
@@ -196,11 +211,17 @@ The architectural key from this section:
 
 ## Finding 2 — Local z = 10, not 0
 
-**Symptom if ignored:** `SpriteRenderer.isVisible == false`. The `IngameUI` parent sits at world z = −10; a child at local z = 0 is at world z = −10, which is outside the uiCamera frustum. The camera never renders it.
+**Symptom if ignored:** `SpriteRenderer.isVisible == false`. The `IngameUI` parent sits
+at world z = −10; a child at local z = 0 is at world z = −10, which is outside the
+uiCamera frustum. The camera never renders it.
 
-**Fix:** Set the HUD content's local z = 10. This brings it to world z ≈ 0, the plane the uiCamera actually renders. This matches the z CoreLib moves modal UIs to via `initialInterfacePosition.z = 10`.
+**Fix:** Set the HUD content's local z = 10. This brings it to world z ≈ 0, the plane
+the uiCamera actually renders. This matches the z CoreLib moves modal UIs to via
+`initialInterfacePosition.z = 10`.
 
-**Diagnostic method:** if a HUD element is active and on the correct layer but invisible, log `sr.transform.position.z` and `sr.isVisible`. `isVisible == false` means culled (wrong layer or outside frustum), not occluded.
+**Diagnostic method:** if a HUD element is active and on the correct layer but
+invisible, log `sr.transform.position.z` and `sr.isVisible`. `isVisible == false` means
+culled (wrong layer or outside frustum), not occluded.
 
 **Source quote (verbatim from `gotchas.md § HUD Counter (Iter-11.5)`):**
 
@@ -210,9 +231,15 @@ The architectural key from this section:
 
 ## Finding 3 — Explicit visibility gate, never `CalcGameplayUITargetScaleMultiplier`
 
-**Symptom if ignored:** HUD always invisible. `Manager.ui.CalcGameplayUITargetScaleMultiplier()` is CK's own idiom for scaling HUD elements (the vanilla health bar and similar elements set `localScale = CalcGameplayUITargetScaleMultiplier()` each frame). For a mod HUD mounted under `IngameUI`, it returns `(0, 0, 0)` — used as a scale source it scales the element to nothing.
+**Symptom if ignored:** HUD always invisible.
+`Manager.ui.CalcGameplayUITargetScaleMultiplier()` is CK's own idiom for scaling HUD
+elements (the vanilla health bar and similar elements set `localScale =
+CalcGameplayUITargetScaleMultiplier()` each frame). For a mod HUD mounted under
+`IngameUI`, it returns `(0, 0, 0)` — used as a scale source it scales the element to
+nothing.
 
-**Fix:** Never call `CalcGameplayUITargetScaleMultiplier` on a mod HUD. Instead, toggle the HUD root active/inactive by an explicit boolean gate:
+**Fix:** Never call `CalcGameplayUITargetScaleMultiplier` on a mod HUD. Instead, toggle
+the HUD root active/inactive by an explicit boolean gate:
 
 ```csharp
 bool show = Manager.sceneHandler != null && Manager.sceneHandler.isInGame
@@ -225,7 +252,8 @@ if (hudRoot.activeSelf != show) hudRoot.SetActive(show);
 Each term explains itself:
 - `isInGame` — only show while a world is loaded
 - `player != null` — suppresses the world-load screen (where `isInGame` is already `true`)
-- `!isAnyInventoryShowing` — hides during inventory/crafting/any mod window (CoreLib-patched aggregate)
+- `!isAnyInventoryShowing` — hides during inventory/crafting/any mod window
+  (CoreLib-patched aggregate)
 - `!IsAnyMenuActive()` — hides during pause/title menus
 
 **Source quote (verbatim from `gotchas.md § HUD Counter (Iter-11.5)`):**
@@ -252,7 +280,8 @@ Each term explains itself:
 | Refresh trigger | `DiscoveredState.Changed` event | `ArrowRingRenderer.Refresh()` called from `DigSpotCompassMod.Update` — per-frame, since arrow positions change every frame |
 | Visibility extra gates | none beyond the standard four | `&& DiviningRodActivePatch.IsActive` (hotbar-presence gate wired in C4) |
 
-Both HUDs are NON-modal and bypass `UserInterfaceModule.RegisterModUI`. Both parent under `Manager.ui.chestInventoryUI.transform.parent` (the `IngameUI` root).
+Both HUDs are NON-modal and bypass `UserInterfaceModule.RegisterModUI`. Both parent
+under `Manager.ui.chestInventoryUI.transform.parent` (the `IngameUI` root).
 
 ---
 
@@ -392,20 +421,36 @@ namespace CavelingDiviningRod
 
 ### Notes on the multi-sprite extension
 
-1. **Pool grow, never shrink.** The pool only ever grows (`EnsurePool` is called each `Refresh`). Surplus arrows are disabled (`sr.enabled = false`), not destroyed. This mirrors ItemChecklist's row pool pattern.
+1. **Pool grow, never shrink.** The pool only ever grows (`EnsurePool` is called each
+   `Refresh`). Surplus arrows are disabled (`sr.enabled = false`), not destroyed. This
+   mirrors ItemChecklist's row pool pattern.
 
-2. **`arrowTemplate` carries all render config.** The template is a prefab child on layer 27 with the correct sorting layer ("GUI"), material (Sprites-Default), and sprite. `Instantiate(arrowTemplate.gameObject)` inherits everything — no runtime layer or material assignment in C#.
+2. **`arrowTemplate` carries all render config.** The template is a prefab child on
+   layer 27 with the correct sorting layer ("GUI"), material (Sprites-Default), and
+   sprite. `Instantiate(arrowTemplate.gameObject)` inherits everything — no runtime
+   layer or material assignment in C#.
 
-3. **No z manipulation in `Refresh`.** Arrow `localPosition.z` stays at the prefab-default value (0). The HUD root itself is at local z = 10 (Finding 2); child positions are in-plane relative to the root.
+3. **No z manipulation in `Refresh`.** Arrow `localPosition.z` stays at the
+   prefab-default value (0). The HUD root itself is at local z = 10 (Finding 2); child
+   positions are in-plane relative to the root.
 
-4. **Ring radius is a constant.** Calibrated visually during C5.2 builds. Not read from a config — the RoslynCSharp sandbox blocks `System.IO`, so runtime config files are not an option.
+4. **Ring radius is a constant.** Calibrated visually during C5.2 builds. Not read from
+   a config — the RoslynCSharp sandbox blocks `System.IO`, so runtime config files are
+   not an option.
 
 ---
 
 ## Open questions
 
-- **Pool initial size.** Start at 0 and grow on demand, or pre-warm to 4 (the typical maximum)? Pre-warming avoids one-frame pops at spawn time. Resolve in C5.2.
-- **Distance-based fade / scale lerp.** The plan mentions `alpha/scale lerp`; the exact curve (linear, sigmoid, cutoff distance) is a visual calibration question for C5.2.
-- **Arrow sprite.** Which CK sprite to use as the arrow glyph? A custom PNG, or an IB/CK atlas sub-sprite? Resolve in C5.2 (art) — does not affect the HUD render mechanics documented here.
-- **Multiple dig spots vs. single indicator.** When N > 1, do arrows overlap at short distances? A minimum angular separation might be needed. Cross-reference C5.2.
-- **`DiviningRodActivePatch.IsActive` null-safety.** Before C4 is implemented, `DiviningRodActivePatch` may not exist. The skeleton above references it; during C5 development it can be stubbed as `true` until C4 lands.
+- **Pool initial size.** Start at 0 and grow on demand, or pre-warm to 4 (the typical
+  maximum)? Pre-warming avoids one-frame pops at spawn time. Resolve in C5.2.
+- **Distance-based fade / scale lerp.** The plan mentions `alpha/scale lerp`; the exact
+  curve (linear, sigmoid, cutoff distance) is a visual calibration question for C5.2.
+- **Arrow sprite.** Which CK sprite to use as the arrow glyph? A custom PNG, or an IB/CK
+  atlas sub-sprite? Resolve in C5.2 (art) — does not affect the HUD render mechanics
+  documented here.
+- **Multiple dig spots vs. single indicator.** When N > 1, do arrows overlap at short
+  distances? A minimum angular separation might be needed. Cross-reference C5.2.
+- **`DiviningRodActivePatch.IsActive` null-safety.** Before C4 is implemented,
+  `DiviningRodActivePatch` may not exist. The skeleton above references it; during C5
+  development it can be stubbed as `true` until C4 lands.

@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with
+code in this repository.
 
 ## What this repo is
 
@@ -36,25 +37,23 @@ rotates toward the spot as you move.
 Six runtime classes in the `CavelingDiviningRod` namespace, plus shared
 editor helpers symlinked in from `../utils/`:
 
-- **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures
-  the AssetBundle handle (arrow sprite lives there) and loads CoreLib's
+- **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures the
+  AssetBundle handle (arrow sprite lives there) and loads CoreLib's
   `UserInterfaceModule` and `EntityModule`. Init registers the Mod settings
   section, binds the setting handles (`ModConfig.Bind`), and injects the rod
   into Iron Workbench's `canCraftObjects` list via `InjectCraftableObject`
-  (pattern lifted from Extra Pouches' `PouchPrefabModifier`) while the
-  `enabled` toggle is on — removing it live via `RemoveCraftableObject` when
-  the toggle flips off (wired to `enabled.OnChanged`). `ModObjectLoaded`
-  captures the HUD prefab by GameObject name. `Update` lazy-instantiates
-  the HUD prefab under `Manager.ui.chestInventoryUI.transform.parent`
-  once the UIManager hierarchy is ready (same pattern as
-  ItemChecklist Iter-11.5), then polls the active-state and re-renders
-  (skipping the whole render path while the mod is toggled off).
+  (pattern lifted from Extra Pouches' `PouchPrefabModifier`) while the `enabled`
+  toggle is on — removing it live via `RemoveCraftableObject` when the toggle
+  flips off (wired to `enabled.OnChanged`). `ModObjectLoaded` captures the HUD
+  prefab by GameObject name. `Update` lazy-instantiates the HUD prefab under
+  `Manager.ui.chestInventoryUI.transform.parent` once the UIManager hierarchy is
+  ready (same pattern as ItemChecklist Iter-11.5), then polls the active-state
+  and re-renders (skipping the whole render path while the mod is toggled off).
 - **`ModConfig`** — the settings adapter. Four player-facing knobs — an
-  `enabled` master toggle plus `radius` (Slider 10-60), `maxArrows`
-  (Stepper 1-15), `arrowBaseScale` (Slider 0.5-2.0) — are **live in-game
-  settings** driven by the Mod Settings Menu framework: `Init` registers
-  them and binds their
-  `SettingHandle`s here (`ModConfig.Bind`) so the getters return the live
+  `enabled` master toggle plus `radius` (Slider 10-60), `maxArrows` (Stepper
+  1-15), `arrowBaseScale` (Slider 0.5-2.0) — are **live in-game settings**
+  driven by the Mod Settings Menu framework: `Init` registers them and binds
+  their `SettingHandle`s here (`ModConfig.Bind`) so the getters return the live
   values (field -> property, so the scanner + renderer are unchanged). The
   framework persists them (via CoreLib) to
   `mods/CavelingDiviningRod/config.cfg`; the setting label/hint strings live in
@@ -78,15 +77,15 @@ editor helpers symlinked in from `../utils/`:
   the six dig-spot variants by `ObjectID`, distance-filtered to
   `ModConfig.radius` (XZ-plane only — `y` is height), sorted by squared
   distance, and capped to `maxArrows` entries.
-- **`ArrowRingRenderer` (`UIelement`)** — structural twin of
-  ItemChecklist's `ItemChecklistHud` (Iter-11.5) extended with a pooled
-  multi-sprite path. `LateUpdate` toggles the HUD-root active based on
-  five conditions (`sceneHandler.isInGame`, `Manager.main.player != null`,
+- **`ArrowRingRenderer` (`UIelement`)** — structural twin of ItemChecklist's
+  `ItemChecklistHud` (Iter-11.5) extended with a pooled multi-sprite path.
+  `LateUpdate` toggles the HUD-root active based on five conditions
+  (`sceneHandler.isInGame`, `Manager.main.player != null`,
   `!isAnyInventoryShowing`, `!IsAnyMenuActive`,
-  `DiviningRodActivePatch.IsActive`). `Render(playerPos, spots)` is
-  called per-frame from `CavelingDiviningRodMod.Update`: positions one
-  SpriteRenderer per cached spot on a ring around the player-sprite
-  origin and lerps alpha+scale linearly with distance.
+  `DiviningRodActivePatch.IsActive`). `Render(playerPos, spots)` is called
+  per-frame from `CavelingDiviningRodMod.Update`: positions one SpriteRenderer
+  per cached spot on a ring around the player-sprite origin and lerps
+  alpha+scale linearly with distance.
 - **`RodGreyOutPatch`** — Harmony postfix on `InventorySlotUI.UpdateSlot`
   (managed, not Burst). While `ModConfig.Instance.enabled` is false it dims
   the rod's icon in every inventory slot to CK's native buy-slot grey
@@ -117,8 +116,9 @@ The runtime `CavelingDiviningRod.asmdef` is the SDK wizard's output with
 refs (`Pug.Other.dll`, `0Harmony.dll`, `PugMod.SDK.Runtime.dll`, etc.) come
 from the wizard unchanged.
 
-Patch targets and ECS schemas were identified by decompiling the SDK's
-bundled game DLLs with `ilspycmd` (see the project-level `reference_ck_decompile_checkout` memory).
+Patch targets and ECS schemas were identified by decompiling the SDK's bundled
+game DLLs with `ilspycmd` (see the project-level
+`reference_ck_decompile_checkout` memory).
 
 ## Mod-specific gotchas
 
@@ -127,38 +127,36 @@ bundled game DLLs with `ilspycmd` (see the project-level `reference_ck_decompile
   `atan2(delta.z, delta.x)`. Using `delta.y` produces a constant
   0°/180° because `delta.y` is always 0. See the
   `project_corekeeper_xz_plane_coords` memory.
-- **HUD layer is 27, not 5/UI** — Layer 5 is rendered by the
-  uiCamera only for modal UI; always-on mod HUDs need Layer 27 so
-  `CameraManager.ShowHUD` toggling cullingMask works the same way as
-  Vanilla HUD does. `ArrowRingRenderer.Awake` assigns
-  `gameObject.layer = LayerMask.NameToLayer("HUD")` on every pooled
+- **HUD layer is 27, not 5/UI** — Layer 5 is rendered by the uiCamera only for
+  modal UI; always-on mod HUDs need Layer 27 so `CameraManager.ShowHUD` toggling
+  cullingMask works the same way as Vanilla HUD does. `ArrowRingRenderer.Awake`
+  assigns `gameObject.layer = LayerMask.NameToLayer("HUD")` on every pooled
   arrow.
 - **HUD prefab z=10** — same as ItemChecklist's Iter-11.5 HUD:
   the IngameUI parent sits at world z=-10 and CoreLib's modal-UI path
   uses `initialInterfacePosition.z=10`. Our HUD prefab follows the
   same convention; otherwise SR.isVisible flips to false because the
   prefab sits outside the uiCamera frustum.
-- **`atan2` + `cos`/`sin` for arrow rotation** — `localRotation = Euler(0, 0, degrees(bearing))`,
-  `localPosition = (cos(bearing) * ringRadius, sin(bearing) * ringRadius, 0)`.
-  The arrow sprite is authored pointing right (+X) at 0°.
+- **`atan2` + `cos`/`sin` for arrow rotation** — `localRotation = Euler(0, 0,
+  degrees(bearing))`, `localPosition = (cos(bearing) * ringRadius, sin(bearing)
+  * ringRadius, 0)`. The arrow sprite is authored pointing right (+X) at 0°.
 - **PNG sprite asset import is fragile** — the item icon and the arrow
   PNG must have their `.meta` set to `textureType: 8 + spriteMode: 1`
   (Sprite, single). Default `textureType: 0` (Texture2D) makes
   `LoadAsset<Sprite>` return null. See the `project_pugstorm_modbuilder_sprite_meta`
   memory for context.
-- **Localisation: address convention `Items/<objectName>`** — we use
-  `objectName = "CavelingDiviningRod"` (plain, no `<ModID>:` prefix),
-  matching the Extra Pouches convention. The colon-prefixed form is
-  only needed by mods that rely on CoreLib's
-  `SupportsCoreLib.ModID = name.Split(':')[0]` grouping; we don't, and
-  the bare form is also Windows-NTFS-safe. See
-  `localization/localization.yaml` for the source format; the build
-  pipeline runs `LocalizationGenerator` (symlinked from `../utils/`) to
-  produce native `TextDataBlock` `.asset` files under
+- **Localisation: address convention `Items/<objectName>`** — we use `objectName
+  = "CavelingDiviningRod"` (plain, no `<ModID>:` prefix), matching the Extra
+  Pouches convention. The colon-prefixed form is only needed by mods that rely
+  on CoreLib's `SupportsCoreLib.ModID = name.Split(':')[0]` grouping; we don't,
+  and the bare form is also Windows-NTFS-safe. See
+  `localization/localization.yaml` for the source format; the build pipeline
+  runs `LocalizationGenerator` (symlinked from `../utils/`) to produce native
+  `TextDataBlock` `.asset` files under
   `unity/CavelingDiviningRod/Localization/Generated/`.
-- **PugFont ASCII-only** — never use U+2026 (ellipsis) or U+2014
-  (em-dash) in localisation YAML. CK's PugFont crashes with
-  `IndexOutOfRange`. Use `...` and `-`. German umlauts are fine.
+- **PugFont ASCII-only** — never use U+2026 (ellipsis) or U+2014 (em-dash) in
+  localisation YAML. CK's PugFont crashes with `IndexOutOfRange`. Use `...` and
+  `-`. German umlauts are fine.
 
 ## Sandbox-safe patterns used here
 
@@ -208,15 +206,14 @@ in the runtime asmdef `references`:
 
 ## Publishing to mod.io
 
-`../utils/upload.sh` publishes this mod. It runs the shared Editor
-class `CoreKeeperModUtils.CLIPublishHelper.Publish` (symlinked in from
-`../utils/`, alongside `CLIBuildHelper`) via Unity batchmode. The
-publish reads `MOD_REPO_ROOT` (set in `.envrc`) to locate
-`CHANGELOG.md`.
+`../utils/upload.sh` publishes this mod. It runs the shared Editor class
+`CoreKeeperModUtils.CLIPublishHelper.Publish` (symlinked in from `../utils/`,
+alongside `CLIBuildHelper`) via Unity batchmode. The publish reads
+`MOD_REPO_ROOT` (set in `.envrc`) to locate `CHANGELOG.md`.
 
-- `Editor/CavelingDiviningRod.Editor.asmdef` references the mod.io
-  plugin DLL via `overrideReferences: true` +
-  `precompiledReferences: ["modio.UnityPlugin.dll"]`.
+- `Editor/CavelingDiviningRod.Editor.asmdef` references the mod.io plugin DLL
+  via `overrideReferences: true` + `precompiledReferences:
+  ["modio.UnityPlugin.dll"]`.
 - The published version comes from the topmost `## [x.y.z]` entry of
   `CHANGELOG.md`; bump it before publishing.
 - The profile logo is `unity/CavelingDiviningRod/Editor/logo.png`
@@ -235,5 +232,7 @@ modName only — the loader resolves it at install time.
 ## Conventions
 
 - Commit messages: short imperative subject, no emoji, body wrapped ~75 chars.
-- Documentation files (`CLAUDE.md`, `README.md`, `docs/`) are English; chat answers are German.
-- The user prefers `git commit --amend` / `git reset --soft` over fix-up commits on a personal branch, and `git rebase` over `git merge`.
+- Documentation files (`CLAUDE.md`, `README.md`, `docs/`) are English; chat
+  answers are German.
+- The user prefers `git commit --amend` / `git reset --soft` over fix-up commits
+  on a personal branch, and `git rebase` over `git merge`.
