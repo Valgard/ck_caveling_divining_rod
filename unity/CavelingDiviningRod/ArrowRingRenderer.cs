@@ -13,7 +13,7 @@ namespace CavelingDiviningRod
     ///
     /// <para>NOT routed through <c>UserInterfaceModule.RegisterModUI</c> —
     /// that path is for modal UIs (hidden on
-    /// <c>HideAllInventoryAndCraftingUI</c>, the opposite of always-on).
+    /// <c>TryHideAllInventoryAndCraftingUI</c>, the opposite of always-on).
     /// Instead, <see cref="CavelingDiviningRodMod.ModObjectLoaded"/> captures
     /// the prefab by GameObject name and <see cref="CavelingDiviningRodMod.Update"/>
     /// lazily instantiates it under

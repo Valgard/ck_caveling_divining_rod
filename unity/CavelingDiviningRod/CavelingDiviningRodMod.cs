@@ -150,14 +150,38 @@ namespace CavelingDiviningRod
         }
 
         /// <summary>
+        /// The authoring GameObject of a vanilla object, looked up by ObjectID.
+        /// </summary>
+        /// <remarks>
+        /// 1.3 removed DatabaseConversionUtility and emptied PugDatabaseAuthoring, which now only
+        /// marks the object; vanilla's own PostConvert reads the prefabs from ScriptableData
+        /// instead (Pug.Other:3513). It also dropped ObjectInfo.prefabInfos, so there is no list
+        /// to index: the data block's own prefab is the authoring object that used to sit in
+        /// prefabInfos[0].ecsPrefab. Throws when the object is absent, exactly as the First() call
+        /// this replaced did.
+        /// </remarks>
+        private static GameObject GetAuthoringPrefab(ObjectID objectID)
+        {
+            return ScriptableData
+                .GetDataBlocks<EntityAuthoringDataBlock>()
+                .First(block =>
+                {
+                    if (block.prefab == null)
+                        return false;
+                    var info = block.prefab.GetComponent<IEntityMonoBehaviourData>()?.ObjectInfo;
+                    return info != null && info.objectID == objectID;
+                })
+                .prefab;
+        }
+
+        /// <summary>
         /// Append a CraftableObject to a vanilla workbench's canCraftObjects list,
         /// making our modded item appear in its crafting UI. Pattern lifted from
         /// the Extra Pouches mod's PouchPrefabModifier (verified 2026-06-05).
         /// </summary>
         private static void InjectCraftableObject(ObjectID station, CraftingAuthoring.CraftableObject craftable)
         {
-            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase).First(p => p.ObjectInfo.objectID == station);
-            var authoring = prefab.ObjectInfo.prefabInfos[0].ecsPrefab;
+            var authoring = GetAuthoringPrefab(station);
             if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
                 return;
 
@@ -195,8 +219,7 @@ namespace CavelingDiviningRod
 
         private static void RemoveCraftableObject(ObjectID station, string moddedObjectID)
         {
-            var prefab = DatabaseConversionUtility.GetPrefabList(Manager.ecs.pugDatabase).First(p => p.ObjectInfo.objectID == station);
-            var authoring = prefab.ObjectInfo.prefabInfos[0].ecsPrefab;
+            var authoring = GetAuthoringPrefab(station);
             if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
                 return;
             crafting.canCraftObjects.RemoveAll(x => x.moddedObjectID == moddedObjectID);
