@@ -42,6 +42,8 @@ namespace CavelingDiviningRod
             else
                 Debug.LogWarning("[CavelingDiviningRod] AssetBundle not available");
 
+            RegisterRodDataBlock();
+
             // CoreLib submodules:
             //  - UserInterfaceModule: HUD prefab mounting (ItemChecklist Iter-11.5)
             //  - EntityModule: scans the AssetBundle for SupportsCoreLib-tagged
@@ -147,6 +149,39 @@ namespace CavelingDiviningRod
                 return null;
             var v = p.WorldPosition;
             return new float3(v.x, v.y, v.z);
+        }
+
+        /// <summary>
+        /// Gives the rod prefab the EntityAuthoringDataBlock that puts it into the object database.
+        /// </summary>
+        /// <remarks>
+        /// Since 1.3 the database bank is built from ScriptableData's EntityAuthoringDataBlocks
+        /// alone (Pug.Other:3513); an authoring prefab registered with API.Authoring but carrying no
+        /// block gets an ObjectID and nothing else. The rod then resolves in the workbench recipe,
+        /// so the extra crafting window opens, but PugDatabase.HasObject is false and the slot stays
+        /// empty. Runtime blocks can only be created before ScriptableData starts loading, which is
+        /// why this runs in EarlyInit; CoreLib creates its own workbench blocks the same way.
+        /// </remarks>
+        private static void RegisterRodDataBlock()
+        {
+            // The loader's own asset list, which CoreLib's entity scan reads too. A by-name
+            // AssetBundle.LoadAsset does not find the prefab.
+            var authoring = ModInfo
+                ?.Assets?.OfType<GameObject>()
+                .Select(go => go.GetComponent<ObjectAuthoring>())
+                .FirstOrDefault(a => a != null && a.objectName == "CavelingDiviningRod");
+            if (authoring == null)
+            {
+                Debug.LogError("[CavelingDiviningRod] Rod prefab not found among the mod's assets; the rod will not exist in game");
+                return;
+            }
+            var prefab = authoring.gameObject;
+
+            var block = API.DataBlocks.CreateRuntimeInstance<EntityAuthoringDataBlock>(ModInfo.ModId);
+            block.prefab = prefab;
+            block.name = "CavelingDiviningRod";
+            authoring.authoringRef = block;
+            Debug.Log($"[CavelingDiviningRod] Registered EntityAuthoringDataBlock for '{prefab.name}'");
         }
 
         /// <summary>
