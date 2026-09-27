@@ -32,7 +32,7 @@ namespace CavelingDiviningRod
             Debug.Log("[CavelingDiviningRod] EarlyInit");
 
             // Create scanner singleton early so the Harmony init-patch can
-            // find it when PlayerController.OnOccupied fires.
+            // find it when PlayerController.OnSpawn fires.
             DigSpotScanner.Create();
 
             // Grab our AssetBundle handle (HUD arrow sprite lives here).
@@ -137,7 +137,7 @@ namespace CavelingDiviningRod
         /// <summary>
         /// Returns the local player's world position as a float3, or null if no
         /// player exists (main menu, world-load screen, before
-        /// PlayerController.OnOccupied has fired). Pattern from
+        /// PlayerController.OnSpawn has fired). Pattern from
         /// ItemChecklist 0.9.0 — Manager.main.player is the canonical accessor.
         /// </summary>
         private static float3? TryGetLocalPlayerPosition()
@@ -183,7 +183,10 @@ namespace CavelingDiviningRod
         {
             var authoring = GetAuthoringPrefab(station);
             if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+            {
+                Debug.LogWarning($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not added");
                 return;
+            }
 
             if (crafting.canCraftObjects.Exists(x => x.moddedObjectID == craftable.moddedObjectID))
                 return;
@@ -193,6 +196,7 @@ namespace CavelingDiviningRod
                 crafting.canCraftObjects[emptyIndex] = craftable;
             else
                 crafting.canCraftObjects.Add(craftable);
+            Debug.Log($"[CavelingDiviningRod] Rod recipe added to {station} ('{authoring.name}', {crafting.canCraftObjects.Count} recipes)");
         }
 
         /// <summary>

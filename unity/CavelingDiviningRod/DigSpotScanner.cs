@@ -179,7 +179,7 @@ namespace CavelingDiviningRod
 
             // Re-probe World.All every ~30 scans (= ~7.5s at 15-frame throttle)
             // if our pinned world is currently empty. The InitPatch fires on
-            // OnOccupied which can happen before the world's ECS entities are
+            // OnSpawn which can happen before the world's ECS entities are
             // deserialised; we then pin to a still-empty world and need to
             // switch later.
             if (_query.CalculateEntityCount() == 0)
@@ -263,9 +263,17 @@ namespace CavelingDiviningRod
     // ----------------------------------------------------------------
     // Init patch — wires the scanner's Initialize() to the ECS-ready anchor.
     // Pattern from ItemChecklist ItemCatalogWorldLoadHook.cs (spike-3 Layer 1).
+    //
+    // CK 1.3 moved the player's spawn logic out of OnOccupied into a protected
+    // override OnSpawn, and PlayerController no longer overrides OnOccupied.
+    // nameof(PlayerController.OnOccupied) still compiles through the inherited
+    // base method, but Harmony resolves the target with DeclaredMethod, so it
+    // failed at load with "Undefined target method" and aborted PatchAll for
+    // every patch class after it. OnSpawn is protected, hence the string.
+    // isLocal and Manager.main.player are both assigned inside OnSpawn.
     // ----------------------------------------------------------------
 
-    [HarmonyPatch(typeof(PlayerController), nameof(PlayerController.OnOccupied))]
+    [HarmonyPatch(typeof(PlayerController), "OnSpawn")]
     internal static class DigSpotScannerInitPatch
     {
         [HarmonyPostfix]
