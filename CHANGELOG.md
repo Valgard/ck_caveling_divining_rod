@@ -5,6 +5,16 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), witho
 what shipped per release, not every commit. The topmost `## [x.y.z]` entry is
 the current published version.
 
+## [1.2.0]
+
+Works with Core Keeper 1.3. The update had stopped the mod from loading at all,
+so the rod could not be crafted and the radar never appeared.
+
+### Changed
+
+- **Requires Core Keeper 1.3.** This version does not run on 1.2 any more; stay
+  on 1.1.1 for a 1.2 game.
+
 ## [1.1.1]
 
 ### Fixed

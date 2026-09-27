@@ -46,7 +46,7 @@ mod.io will prompt you to install all three when you subscribe.
 
 ## Good to know
 
-- Singleplayer-focused; verified on Core Keeper 1.2.1.5. Multiplayer should work
+- Singleplayer-focused; verified on Core Keeper 1.3.0.2. Multiplayer should work
   but isn't fully verified.
 - All dig-spot biome variants currently share one arrow sprite.
 - The rod reflects what's currently in the world — it doesn't remember what
