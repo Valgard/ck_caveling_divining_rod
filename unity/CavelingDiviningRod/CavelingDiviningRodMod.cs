@@ -194,21 +194,24 @@ namespace CavelingDiviningRod
         /// marks the object; vanilla's own PostConvert reads the prefabs from ScriptableData
         /// instead (Pug.Other:3513). It also dropped ObjectInfo.prefabInfos, so there is no list
         /// to index: the data block's own prefab is the authoring object that used to sit in
-        /// prefabInfos[0].ecsPrefab. Throws when the object is absent, exactly as the First() call
-        /// this replaced did.
+        /// prefabInfos[0].ecsPrefab. Returns null, after logging an error, when the object is absent:
+        /// the loader prints only the first exception any mod throws from Init, so a throw here
+        /// could leave nothing in Player.log.
         /// </remarks>
         private static GameObject GetAuthoringPrefab(ObjectID objectID)
         {
-            return ScriptableData
+            var block = ScriptableData
                 .GetDataBlocks<EntityAuthoringDataBlock>()
-                .First(block =>
+                ?.FirstOrDefault(b =>
                 {
-                    if (block.prefab == null)
+                    if (b == null || b.prefab == null)
                         return false;
-                    var info = block.prefab.GetComponent<IEntityMonoBehaviourData>()?.ObjectInfo;
+                    var info = b.prefab.GetComponent<IEntityMonoBehaviourData>()?.ObjectInfo;
                     return info != null && info.objectID == objectID;
-                })
-                .prefab;
+                });
+            if (block == null)
+                Debug.LogError($"[CavelingDiviningRod] No authoring prefab for {objectID}; the rod's recipe cannot be changed");
+            return block?.prefab;
         }
 
         /// <summary>
@@ -219,16 +222,19 @@ namespace CavelingDiviningRod
         private static void InjectCraftableObject(ObjectID station, CraftingAuthoring.CraftableObject craftable)
         {
             var authoring = GetAuthoringPrefab(station);
+            if (authoring == null)
+                return;
             if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
             {
-                Debug.LogWarning($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not added");
+                Debug.LogError($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not added");
                 return;
             }
 
             if (crafting.canCraftObjects.Exists(x => x.moddedObjectID == craftable.moddedObjectID))
                 return;
 
-            var emptyIndex = crafting.canCraftObjects.FindIndex(x => x.objectID == ObjectID.None);
+            // A placeholder is None with no moddedObjectID; another mod's entry is None too.
+            var emptyIndex = crafting.canCraftObjects.FindIndex(x => x.objectID == ObjectID.None && string.IsNullOrEmpty(x.moddedObjectID));
             if (emptyIndex > -1)
                 crafting.canCraftObjects[emptyIndex] = craftable;
             else
@@ -261,8 +267,13 @@ namespace CavelingDiviningRod
         private static void RemoveCraftableObject(ObjectID station, string moddedObjectID)
         {
             var authoring = GetAuthoringPrefab(station);
-            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+            if (authoring == null)
                 return;
+            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+            {
+                Debug.LogError($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not removed");
+                return;
+            }
             crafting.canCraftObjects.RemoveAll(x => x.moddedObjectID == moddedObjectID);
         }
     }
