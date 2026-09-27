@@ -35,10 +35,8 @@ namespace CavelingDiviningRod
 
         public static ArrowRingRenderer Instance { get; private set; }
 
-        // Ring radius + arrow base scale moved to ModConfig (see V1 commit).
-        // Kept here as nothing — both are read from ModConfig.Instance at
-        // Render-time so a runtime tweak via a future config-loader applies
-        // without recompile.
+        // Ring radius + arrow base scale live in ModConfig and are read at
+        // Render-time, so a change in the in-game settings applies live.
 
         // Iter-40 parity (2026-07-20): the ring-centre offset from the HUD anchor, matching CK's
         // FIXED camera look-offset so the ring sits exactly on the player-sprite. CK renders the
@@ -74,8 +72,7 @@ namespace CavelingDiviningRod
                 Debug.LogError(
                     "[CavelingDiviningRod] arrow sprite not found in AssetBundle. "
                         + "Renderer will be blank. Tried names: 'arrow', "
-                        + "'Assets/CavelingDiviningRod/Art/arrow.png', 'arrow.png'. "
-                        + "EarlyInit's asset enumeration log shows the real names."
+                        + "'Assets/CavelingDiviningRod/Art/arrow.png', 'arrow.png'."
                 );
         }
 

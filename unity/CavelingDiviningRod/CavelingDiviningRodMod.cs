@@ -13,16 +13,17 @@ namespace CavelingDiviningRod
     /// <summary>
     /// Mod bootstrap. Pugstorm's mod loader instantiates this on game start
     /// and calls the IMod lifecycle methods. The item itself is an
-    /// Editor-built prefab (Assets/CavelingDiviningRod/Prefab/
-    /// CavelingDiviningRod.prefab); CoreLib auto-enumerates it. The only
-    /// runtime item-registry work is appending the item to IronWorkBench's
-    /// canCraftObjects list — handled in C2.2.
+    /// Editor-built prefab (Assets/CavelingDiviningRod/Prefabs/
+    /// CavelingDiviningRod.prefab); CoreLib auto-enumerates it. Two pieces of
+    /// runtime registration remain: the prefab's EntityAuthoringDataBlock
+    /// (EarlyInit, RegisterRodDataBlock) and the item's entry in IronWorkBench's
+    /// canCraftObjects list (Init, ApplyCraftable).
     /// </summary>
     public sealed class CavelingDiviningRodMod : IMod
     {
         // AssetBundle reference — captured in EarlyInit. Used by
-        // ArrowRingRenderer (HUD arrow sprite) and the HUD prefab's lazy
-        // instantiation. The item-prefab's icon/smallIcon are wired by the
+        // ArrowRingRenderer (HUD arrow sprite); the HUD prefab itself arrives
+        // through ModObjectLoaded. The item-prefab's icon/smallIcon are wired by the
         // Editor at build time and don't need a runtime LoadAsset call.
         public static AssetBundle AssetBundle { get; private set; }
         public static LoadedMod ModInfo { get; private set; }
@@ -90,7 +91,8 @@ namespace CavelingDiviningRod
                 // Name-based routing: the HUD prefab is handled by our own
                 // lazy-instantiation logic (NOT via RegisterModUI, which is for
                 // modal windows). Everything else (the item prefab) goes nowhere
-                // — CoreLib auto-enumerates item prefabs separately.
+                // here: CoreLib enumerates it, and RegisterRodDataBlock finds it
+                // in LoadedMod.Assets.
                 if (go.name == "CavelingDiviningRodHUD")
                     _hudPrefab = go;
             }
