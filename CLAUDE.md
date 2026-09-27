@@ -38,7 +38,8 @@ Six runtime classes in the `CavelingDiviningRod` namespace, plus shared
 editor helpers symlinked in from `../utils/`:
 
 - **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures the
-  AssetBundle handle (arrow sprite lives there) and loads CoreLib's
+  AssetBundle handle (arrow sprite lives there), registers the rod's
+  `EntityAuthoringDataBlock` (see the gotcha below), and loads CoreLib's
   `UserInterfaceModule` and `EntityModule`. Init registers the Mod settings
   section, binds the setting handles (`ModConfig.Bind`), and injects the rod
   into Iron Workbench's `canCraftObjects` list via `InjectCraftableObject`
@@ -122,6 +123,19 @@ game DLLs with `ilspycmd` (see the project-level
 
 ## Mod-specific gotchas
 
+- **Since CK 1.3 the rod needs an `EntityAuthoringDataBlock`** — the object
+  database is built from those blocks alone. Without one the rod still gets an
+  `ObjectID` and its Iron Workbench recipe resolves, so a fourth crafting window
+  opens, but the window stays empty and nothing can be crafted.
+  `RegisterRodDataBlock` creates the block in `EarlyInit` (runtime blocks are
+  refused once ScriptableData loading has started) and takes the prefab from
+  `LoadedMod.Assets` — `AssetBundle.LoadAsset` by name did not find the rod
+  prefab in game, although it does find the arrow sprite.
+- **Harmony targets must be declared on the named type** — `PlayerController`
+  stopped overriding `OnOccupied` in 1.3, so the scanner starts from `OnSpawn`.
+  `nameof` is no guard: it compiles through an inherited member, while Harmony
+  resolves only declared ones, and one failing patch class aborts every class
+  after it.
 - **CK is XZ-plane, not XY** — `LocalTransform.Position.y` is height
   (=0 for ground entities). Bearing math for the HUD arrows must use
   `atan2(delta.z, delta.x)`. Using `delta.y` produces a constant
