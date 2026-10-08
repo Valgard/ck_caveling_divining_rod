@@ -190,10 +190,10 @@ mod relies on that *are* sandbox-allowed:
 
 ## Not yet built
 
-`docs/roadmap.md` carries one point, and it is not code: all three screenshots
-in `sources/` were taken as window captures and carry the macOS title bar, so
-they need retaking. They are what `CK_DISCORD_MEDIA`, the mod.io gallery and
-the Workshop item all show.
+`docs/roadmap.md` holds the open points. One is code: on a dedicated server the
+rod's ObjectID differs from the client's, because its data block gets a random
+address. The other is not: all three screenshots in `sources/` were taken as
+window captures and carry the macOS title bar, so they need retaking.
 
 ## macOS / CrossOver
 
