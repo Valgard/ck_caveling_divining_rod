@@ -34,19 +34,21 @@ rotates toward the spot as you move.
 
 ## Architecture
 
-Six runtime classes in the `CavelingDiviningRod` namespace, plus shared
+Eight runtime classes in the `CavelingDiviningRod` namespace, plus shared
 editor helpers symlinked in from `../utils/`:
 
 - **`CavelingDiviningRodMod` (`IMod`)** — bootstrap. EarlyInit captures the
   AssetBundle handle (arrow sprite lives there), registers the rod's
-  `EntityAuthoringDataBlock` (see the gotcha below), and loads CoreLib's
+  `EntityAuthoringDataBlock` under a fixed address, pre-seeds the rod's ObjectID
+  (`ObjectIdSeeder`, see the gotcha below), and loads CoreLib's
   `UserInterfaceModule` and `EntityModule`. Init registers the Mod settings
   section, binds the setting handles (`ModConfig.Bind`), and injects the rod
-  into Iron Workbench's `canCraftObjects` list via `InjectCraftableObject`
+  into Iron Workbench's `canCraftObjects` list via `ApplyCraftable`
   (pattern lifted from Extra Pouches' `PouchPrefabModifier`) while the `enabled`
-  toggle is on — removing it live via `RemoveCraftableObject` when the toggle
-  flips off (wired to `enabled.OnChanged`). `ModObjectLoaded` captures the HUD
-  prefab by GameObject name. `Update` lazy-instantiates the HUD prefab under
+  toggle is on — replacing it live with a placeholder when the toggle flips off
+  (wired to `enabled.OnChanged`; see the gotcha below).
+  `ModObjectLoaded` captures the HUD prefab by GameObject name. `Update` first
+  polls `ObjectIdVerifier`, then lazy-instantiates the HUD prefab under
   `Manager.ui.chestInventoryUI.transform.parent` once the UIManager hierarchy is
   ready (same pattern as ItemChecklist Iter-11.5), then polls the active-state
   and re-renders (skipping the whole render path while the mod is toggled off).
@@ -63,6 +65,12 @@ editor helpers symlinked in from `../utils/`:
   `scaleNear/Far` (distance-lerp endpoints), `ringWorldRadius` (ring placement),
   and `scanIntervalFrames` (scan throttle) — fine cosmetic/perf tuning, not menu
   material. The mod's own code still touches no `System.IO` (sandbox-blocked).
+- **`ObjectIdSeeder` / `ObjectIdVerifier`** — the fixed-ObjectID mechanism
+  ported from Complete Tools: the seeder writes the rod's id and its vanilla
+  ingredient names into `ModAPIAuthoring.ObjectIDLookup` and derives the data
+  block's address; the verifier checks the converted database once and logs
+  `[CavelingDiviningRod] ObjectID CavelingDiviningRod = 60001` only when
+  confirmed.
 - **`DiviningRodActivePatch`** — polled once per frame from
   `CavelingDiviningRodMod.Update`. Resolves the rod's `ObjectID` lazily
   on first successful poll (via `API.Authoring.GetObjectID("CavelingDiviningRod")`),
@@ -131,6 +139,38 @@ game DLLs with `ilspycmd` (see the project-level
   refused once ScriptableData loading has started) and takes the prefab from
   `LoadedMod.Assets` — `AssetBundle.LoadAsset` by name did not find the rod
   prefab in game, although it does find the arrow sprite.
+- **The rod's ObjectID is fixed at 60001 — never change it, never rename the
+  object.** A craft sends the ObjectID, and modded ids come from a counter in
+  data-block address order, which CoreLib's random-address blocks reshuffle per
+  process; a dedicated server therefore numbered the rod differently from the
+  client and refused the craft (measured in Complete Tools, CoreLib issue #53).
+  An id already in `ModAPIAuthoring.ObjectIDLookup` before the conversion
+  becomes the preferred index and bypasses the counter, so `ObjectIdSeeder`
+  seeds it in `EarlyInit`. 60001 sits above Complete Tools' reserved
+  50000–59999 and far beyond the counter (from 32768, one per modded object).
+  Saved rods survive the move off a counter id: saves remap modded objects by
+  name. The data block also gets a fixed, name-derived address, so the rod no
+  longer shifts other mods' counter ids either.
+- **Verify the id against `API.Authoring.ObjectProperties`, not
+  `GetObjectID`.** `GetObjectID` reads the lookup we seeded and echoes the seed
+  whatever the conversion did; `ObjectProperties` holds each object's `"name"`
+  at the index the converter used. The `ObjectID CavelingDiviningRod = <id>`
+  line is therefore evidence, and comparing it between client and server logs
+  is the multiplayer check. `DiviningRodActivePatch` and `RodGreyOutPatch`
+  still use `GetObjectID` unchanged — with the seed it returns the same id in
+  every process, which is what makes the hotbar check work on a server.
+- **The recipe's ingredients are seeded too.** The managed `ObjectInfo`
+  snapshot is taken before the conversion has added vanilla names to the
+  lookup, so a seeded item's ingredients would resolve to `ObjectID.None` there
+  (Item Browser crashed on exactly that in Complete Tools). `ObjectIdSeeder`
+  maps each ingredient name to its enum value first.
+- **The toggle never removes an entry from the middle of the Iron Workbench
+  list.** Other mods append after the rod (Complete Tools' Iron window), and a
+  removal shifted all of them until a restart. Off writes a placeholder
+  (`default` `CraftableObject`) into the rod's slot and remembers the index; on
+  writes the rod back there, appending only if the slot was taken meanwhile.
+  Only a rod that is the list's last entry is removed, because a trailing
+  placeholder can show as an empty crafting window.
 - **Harmony targets must be declared on the named type** — `PlayerController`
   stopped overriding `OnOccupied` in 1.3, so the scanner starts from `OnSpawn`.
   `nameof` is no guard: it compiles through an inherited member, while Harmony
@@ -190,10 +230,9 @@ mod relies on that *are* sandbox-allowed:
 
 ## Not yet built
 
-`docs/roadmap.md` holds the open points. One is code: on a dedicated server the
-rod's ObjectID differs from the client's, because its data block gets a random
-address. The other is not: all three screenshots in `sources/` were taken as
-window captures and carry the macOS title bar, so they need retaking.
+`docs/roadmap.md` holds the open points. The one left is not code: all three
+screenshots in `sources/` were taken as window captures and carry the macOS
+title bar, so they need retaking.
 
 ## macOS / CrossOver
 

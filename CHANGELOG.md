@@ -5,6 +5,18 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), witho
 what shipped per release, not every commit. The topmost `## [x.y.z]` entry is
 the current published version.
 
+## [Unreleased]
+
+### Fixed
+
+- **Works on dedicated servers.** The rod now has the same item number on the
+  server as on your game, so crafting it on a dedicated server is no longer
+  refused. Rods you already own keep working.
+- **Switching the rod off no longer moves other mods' items.** Turning the rod
+  off in Mod Settings used to shift other mods' recipes at the Iron Workbench
+  (Complete Tools' Iron window, for one) until a restart. The rod now leaves an
+  empty slot behind and returns to it when switched back on.
+
 ## [1.2.0]
 
 Works with Core Keeper 1.3. The update had stopped the mod from loading at all,
