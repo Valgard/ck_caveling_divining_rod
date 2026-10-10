@@ -43,7 +43,13 @@ namespace CavelingDiviningRod
             else
                 Debug.LogWarning("[CavelingDiviningRod] AssetBundle not available");
 
-            RegisterRodDataBlock();
+            var rod = RegisterRodDataBlock();
+            if (rod != null)
+            {
+                // Before the database conversion, which numbers modded objects; see ObjectIdSeeder.
+                ObjectIdSeeder.SeedRod(rod);
+                ObjectIdVerifier.RodRegistered = true;
+            }
 
             // CoreLib submodules:
             //  - UserInterfaceModule: HUD prefab mounting (ItemChecklist Iter-11.5)
@@ -105,6 +111,9 @@ namespace CavelingDiviningRod
 
         public void Update()
         {
+            // Once per process, after the database conversion; logs the rod's confirmed ObjectID.
+            ObjectIdVerifier.Poll();
+
             // Lazy-instantiate the HUD prefab once the UIManager hierarchy is
             // ready (same guard as ItemChecklistMod.Update, Iter-11.5).
             if (_hudPrefab != null && ArrowRingRenderer.Instance == null && Manager.ui != null && Manager.ui.chestInventoryUI != null)
@@ -164,7 +173,7 @@ namespace CavelingDiviningRod
         /// empty. Runtime blocks can only be created before ScriptableData starts loading, which is
         /// why this runs in EarlyInit; CoreLib creates its own workbench blocks the same way.
         /// </remarks>
-        private static void RegisterRodDataBlock()
+        private static ObjectAuthoring RegisterRodDataBlock()
         {
             // The loader's own asset list, which CoreLib's entity scan reads too. A by-name
             // AssetBundle.LoadAsset does not find the prefab.
@@ -175,15 +184,19 @@ namespace CavelingDiviningRod
             if (authoring == null)
             {
                 Debug.LogError("[CavelingDiviningRod] Rod prefab not found among the mod's assets; the rod will not exist in game");
-                return;
+                return null;
             }
             var prefab = authoring.gameObject;
 
-            var block = API.DataBlocks.CreateRuntimeInstance<EntityAuthoringDataBlock>(ModInfo.ModId);
+            // A fixed address, not the random-GUID overload: the database bank sorts its blocks by address before
+            // numbering modded objects, so a per-launch address would shift every other mod's counter ids, and differently
+            // in each process. The rod's own id is fixed by ObjectIdSeeder.
+            var block = API.DataBlocks.CreateRuntimeInstance<EntityAuthoringDataBlock>(ModInfo.ModId, ObjectIdSeeder.AddressFor(ObjectIdSeeder.RodName));
             block.prefab = prefab;
-            block.name = "CavelingDiviningRod";
+            block.name = ObjectIdSeeder.RodName;
             authoring.authoringRef = block;
             Debug.Log($"[CavelingDiviningRod] Registered EntityAuthoringDataBlock for '{prefab.name}'");
+            return authoring;
         }
 
         /// <summary>
