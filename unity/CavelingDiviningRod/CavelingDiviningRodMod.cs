@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CoreLib;
 using CoreLib.Submodule.Entity;
@@ -80,7 +81,7 @@ namespace CavelingDiviningRod
                 .Build();
             ModConfig.Instance.Bind(en, radius, maxArrows, arrowScale);
 
-            // Craftability follows the toggle live: inject when on, remove when off.
+            // Craftability follows the toggle live: the rod's slot holds the rod when on, a placeholder when off.
             en.OnChanged += _ => ApplyCraftable(ModConfig.Instance.enabled);
             ApplyCraftable(ModConfig.Instance.enabled);
         }
@@ -228,66 +229,96 @@ namespace CavelingDiviningRod
         }
 
         /// <summary>
-        /// Append a CraftableObject to a vanilla workbench's canCraftObjects list,
-        /// making our modded item appear in its crafting UI. Pattern lifted from
-        /// the Extra Pouches mod's PouchPrefabModifier (verified 2026-06-05).
+        /// Index of the rod's entry in Iron Workbench's canCraftObjects, remembered when the toggle turns it off so that
+        /// turning it on again writes it back to the same slot. -1 until the rod has had a slot.
         /// </summary>
-        private static void InjectCraftableObject(ObjectID station, CraftingAuthoring.CraftableObject craftable)
-        {
-            var authoring = GetAuthoringPrefab(station);
-            if (authoring == null)
-                return;
-            if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
+        private static int _rodSlot = -1;
+
+        private static CraftingAuthoring.CraftableObject RodCraftable() =>
+            new CraftingAuthoring.CraftableObject
             {
-                Debug.LogError($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not added");
-                return;
-            }
+                objectID = ObjectID.None,
+                moddedObjectID = ObjectIdSeeder.RodName,
+                amount = 1,
+            };
 
-            if (crafting.canCraftObjects.Exists(x => x.moddedObjectID == craftable.moddedObjectID))
-                return;
-
-            // A placeholder is None with no moddedObjectID; another mod's entry is None too.
-            var emptyIndex = crafting.canCraftObjects.FindIndex(x => x.objectID == ObjectID.None && string.IsNullOrEmpty(x.moddedObjectID));
-            if (emptyIndex > -1)
-                crafting.canCraftObjects[emptyIndex] = craftable;
-            else
-                crafting.canCraftObjects.Add(craftable);
-            Debug.Log($"[CavelingDiviningRod] Rod recipe added to {station} ('{authoring.name}', {crafting.canCraftObjects.Count} recipes)");
-        }
+        // A placeholder is None with no moddedObjectID; another mod's entry is None too, but names its item.
+        private static bool IsPlaceholder(CraftingAuthoring.CraftableObject entry) =>
+            entry.objectID == ObjectID.None && string.IsNullOrEmpty(entry.moddedObjectID);
 
         /// <summary>
-        /// Applies the master toggle to the rod's craftability at the Iron Workbench.
-        /// When on, the rod is injected into the workbench's canCraftObjects list;
-        /// when off, it is removed. Wired to the "enabled" toggle's OnChanged so it
-        /// tracks the setting live (no restart).
+        /// Applies the master toggle to the rod's craftability at the Iron Workbench. Wired to the "enabled" toggle's
+        /// OnChanged so it tracks the setting live (no restart).
         /// </summary>
+        /// <remarks>
+        /// Off never removes an entry from the middle of the list: other mods (Complete Tools) append their own windows
+        /// after the rod, and removing it would shift every later entry, and with it their windows, until a restart. The
+        /// rod's slot gets a placeholder instead. Only when the rod is the list's last entry is it removed, which shifts
+        /// nothing, because a trailing placeholder can show up as an empty crafting window.
+        /// </remarks>
         private static void ApplyCraftable(bool on)
         {
-            if (on)
-                InjectCraftableObject(
-                    ObjectID.IronWorkBench,
-                    new CraftingAuthoring.CraftableObject
-                    {
-                        objectID = ObjectID.None,
-                        moddedObjectID = "CavelingDiviningRod",
-                        amount = 1,
-                    }
-                );
-            else
-                RemoveCraftableObject(ObjectID.IronWorkBench, "CavelingDiviningRod");
-        }
-
-        private static void RemoveCraftableObject(ObjectID station, string moddedObjectID)
-        {
-            var authoring = GetAuthoringPrefab(station);
+            var authoring = GetAuthoringPrefab(ObjectID.IronWorkBench);
             if (authoring == null)
                 return;
             if (!authoring.TryGetComponent<CraftingAuthoring>(out var crafting))
             {
-                Debug.LogError($"[CavelingDiviningRod] {station} prefab '{authoring.name}' has no CraftingAuthoring; rod recipe not removed");
+                Debug.LogError(
+                    $"[CavelingDiviningRod] {ObjectID.IronWorkBench} prefab '{authoring.name}' has no CraftingAuthoring; the rod recipe cannot be changed"
+                );
                 return;
             }
-            crafting.canCraftObjects.RemoveAll(x => x.moddedObjectID == moddedObjectID);
+            var list = crafting.canCraftObjects;
+            if (on)
+                EnableRod(list);
+            else
+                DisableRod(list);
+        }
+
+        private static void EnableRod(List<CraftingAuthoring.CraftableObject> list)
+        {
+            int existing = list.FindIndex(x => x.moddedObjectID == ObjectIdSeeder.RodName);
+            if (existing > -1)
+            {
+                _rodSlot = existing;
+                return;
+            }
+
+            int slot;
+            if (_rodSlot < 0)
+                // First time: the first free placeholder, else a new entry at the end.
+                slot = list.FindIndex(IsPlaceholder);
+            else if (_rodSlot < list.Count && IsPlaceholder(list[_rodSlot]))
+                slot = _rodSlot;
+            else
+            {
+                if (_rodSlot < list.Count)
+                    Debug.LogWarning($"[CavelingDiviningRod] The rod's former Iron Workbench slot {_rodSlot} is taken now; appending the rod instead");
+                slot = -1;
+            }
+
+            if (slot > -1)
+                list[slot] = RodCraftable();
+            else
+            {
+                slot = list.Count;
+                list.Add(RodCraftable());
+            }
+            _rodSlot = slot;
+            Debug.Log($"[CavelingDiviningRod] Rod recipe added to {ObjectID.IronWorkBench} at slot {slot} ({list.Count} entries)");
+        }
+
+        private static void DisableRod(List<CraftingAuthoring.CraftableObject> list)
+        {
+            int index = list.FindIndex(x => x.moddedObjectID == ObjectIdSeeder.RodName);
+            if (index < 0)
+                return;
+            _rodSlot = index;
+            if (index == list.Count - 1)
+                list.RemoveAt(index);
+            else
+                list[index] = default;
+            Debug.Log($"[CavelingDiviningRod] Rod recipe taken out of {ObjectID.IronWorkBench} slot {index} ({list.Count} entries)");
         }
     }
 }
