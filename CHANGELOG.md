@@ -5,7 +5,7 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), witho
 what shipped per release, not every commit. The topmost `## [x.y.z]` entry is
 the current published version.
 
-## [Unreleased]
+## [1.2.1]
 
 ### Fixed
 
