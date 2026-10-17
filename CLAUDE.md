@@ -214,9 +214,11 @@ game DLLs with `ilspycmd` (see the project-level
 
 ## Sandbox-safe patterns used here
 
-Pugstorm's RoslynCSharp sandbox blocks `System.IO.*`, `System.Diagnostics.Process`,
-reflection-emit, and direct property access on `Manager.saves.*`. Patterns this
-mod relies on that *are* sandbox-allowed:
+Pugstorm's RoslynCSharp sandbox blocks `System.IO.*`, all of
+`System.Diagnostics.*` and `System.Reflection.*` (full list:
+`../docs/ck/sandbox.md`). Calls through `Manager.saves.*` are *not* blocked —
+an earlier version of this file said they were. Patterns this mod relies on that
+*are* sandbox-allowed:
 
 - All ECS queries via `World.EntityManager.CreateEntityQuery(...)` +
   `GetComponentData<T>(entity)` (sandbox-safe even on flagged classes —
