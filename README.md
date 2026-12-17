@@ -29,7 +29,8 @@ No clicking, no use-action — the rod works passively while held.
 
 ## Requirements
 
-- Core Keeper 1.3 (verified on 1.3.0.2); version 1.1.1 is the last for 1.2
+- Core Keeper 1.3.1 (verified on 1.3.1.3); version 1.2.1 is the last for 1.3.0,
+  1.1.1 the last for 1.2
 - [CoreLib](https://mod.io/g/corekeeper/m/corelib) — required dependency (item registry + entity mapping)
 - *Simple Crafting Pool Extender* — required dependency. Lets workbenches
   show a 4th+ tab when mods (this one or others) add new items to a vanilla

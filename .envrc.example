@@ -39,13 +39,12 @@ else
 fi
 
 # --- Game versions (overrides the parent's list) -----------------------------
-# Since 1.2.0 this mod runs on Core Keeper 1.3 only: it reads the station
-# prefabs through EntityAuthoringDataBlock, which 1.2 does not have, so the
-# sandbox compile fails there, and its item prefab references the script GUID
-# CK 1.3's Pug.ECS.Authoring ships. The inherited list still names 1.2 builds for the
-# mods that run on both, so this one states its own. Keep it to 1.3.x builds;
+# Since 1.3.0 this mod runs on Core Keeper 1.3.1 and later only: it creates the
+# rod's data block with overloadExisting: false, a parameter 1.3.0 does not
+# have, so the sandbox compile fails there. The inherited list still names older
+# builds for the mods that run on them, so this one states its own;
 # it becomes the mod.io Game Version tags and the Discord post's version line.
-export CK_GAME_VERSION="1.3.0.6 1.3.0.5 1.3.0.4 1.3.0.3 1.3.0.2 1.3.0.1"
+export CK_GAME_VERSION="1.3.1.3"
 
 # --- Mod identity (project-inherent — leave as-is) --------------------------
 

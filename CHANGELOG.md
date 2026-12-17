@@ -5,6 +5,22 @@ loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), witho
 what shipped per release, not every commit. The topmost `## [x.y.z]` entry is
 the current published version.
 
+## [1.3.0]
+
+Works with Core Keeper 1.3.1. Since that update the mod still loaded, but the
+game dropped the rod itself, so there was nothing to craft or to hold.
+
+### Changed
+
+- **Requires Core Keeper 1.3.1.** This version does not run on 1.3.0 any more;
+  stay on 1.2.1 for a 1.3.0 game.
+
+### Fixed
+
+- **The rod is back** at the Iron Workbench. If you opened a world on 1.3.1 with
+  an older version of this mod, the game may have removed the rods in it. They
+  have to be crafted again.
+
 ## [1.2.1]
 
 ### Fixed
