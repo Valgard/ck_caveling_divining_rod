@@ -192,7 +192,15 @@ namespace CavelingDiviningRod
             // A fixed address, not the random-GUID overload: the database bank sorts its blocks by address before
             // numbering modded objects, so a per-launch address would shift every other mod's counter ids, and differently
             // in each process. The rod's own id is fixed by ObjectIdSeeder.
-            var block = API.DataBlocks.CreateRuntimeInstance<EntityAuthoringDataBlock>(ModInfo.ModId, ObjectIdSeeder.AddressFor(ObjectIdSeeder.RodName));
+            //
+            // overloadExisting must be false: the overload without it makes the block a replacement for the one at that
+            // address, and since 1.3.1 a replacement whose target does not exist is dropped without a message
+            // (ScriptableData.Initialize). The rod then has no object at all.
+            var block = API.DataBlocks.CreateRuntimeInstance<EntityAuthoringDataBlock>(
+                ModInfo.ModId,
+                ObjectIdSeeder.AddressFor(ObjectIdSeeder.RodName),
+                overloadExisting: false
+            );
             block.prefab = prefab;
             block.name = ObjectIdSeeder.RodName;
             authoring.authoringRef = block;
