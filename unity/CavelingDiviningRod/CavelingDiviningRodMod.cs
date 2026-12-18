@@ -56,10 +56,11 @@ namespace CavelingDiviningRod
             //  - UserInterfaceModule: HUD prefab mounting (ItemChecklist Iter-11.5)
             //  - EntityModule: scans the AssetBundle for SupportsCoreLib-tagged
             //    GameObjects and registers them with CK's Entity-Conversion
-            //    pipeline. Required for our item-prefab to surface as a real
-            //    ObjectID with tooltip/icon resolution. (V1 first build had
-            //    "Found: 0 Modded Entities, 0 Workbenches" because this wasn't
-            //    loaded.)
+            //    pipeline. Through CK 1.2 that is what made our item-prefab a
+            //    real ObjectID (V1's first build logged "Found: 0 Modded
+            //    Entities, 0 Workbenches" without it). Since 1.3 the rod's own
+            //    data block (RegisterRodDataBlock) does that; whether the rod
+            //    still needs EntityModule for anything else is not established.
             CoreLibMod.LoadSubmodule(typeof(UserInterfaceModule));
             CoreLibMod.LoadSubmodule(typeof(EntityModule));
         }
