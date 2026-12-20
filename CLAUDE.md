@@ -265,7 +265,7 @@ in the runtime asmdef `references`:
 ## Publishing to mod.io
 
 `../utils/upload.sh` publishes this mod. It runs the shared Editor class
-`CoreKeeperModUtils.CLIPublishHelper.Publish` (symlinked in from `../utils/`,
+`CoreKeeperModUtils.CLIPublishHelper.PublishVerified` (symlinked in from `../utils/`,
 alongside `CLIBuildHelper`) via Unity batchmode. The publish reads
 `MOD_REPO_ROOT` (set in `.envrc`) to locate `CHANGELOG.md`.
 
