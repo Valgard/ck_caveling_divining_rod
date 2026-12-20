@@ -132,13 +132,17 @@ game DLLs with `ilspycmd` (see the project-level
 ## Mod-specific gotchas
 
 - **Since CK 1.3 the rod needs an `EntityAuthoringDataBlock`** — the object
-  database is built from those blocks alone. Without one the rod still gets an
-  `ObjectID` and its Iron Workbench recipe resolves, so a fourth crafting window
-  opens, but the window stays empty and nothing can be crafted.
-  `RegisterRodDataBlock` creates the block in `EarlyInit` (runtime blocks are
-  refused once ScriptableData loading has started) and takes the prefab from
-  `LoadedMod.Assets` — `AssetBundle.LoadAsset` by name did not find the rod
-  prefab in game, although it does find the arrow sprite.
+  database is built from those blocks alone. Without one the rod is never
+  converted and, unless its name is seeded, gets no `ObjectID`. A fourth
+  crafting window opens at the Iron Workbench all the same, because vanilla's
+  check for it reads on into the next category's entries; the window stays empty
+  and nothing can be crafted. (Until 2026-12-20 this read the open window as
+  proof of an `ObjectID`.) `RegisterRodDataBlock` creates the block in
+  `EarlyInit` (runtime blocks are refused once ScriptableData loading has
+  started) and takes the prefab from `LoadedMod.Assets` —
+  `AssetBundle.LoadAsset` finds an asset in an SDK-built bundle by its full path
+  only, never by its bare name. That is true of the arrow sprite too: of the
+  three names `ArrowRingRenderer` tries, the path is the one that works.
 - **The rod's ObjectID is fixed at 60001 — never change it, never rename the
   object.** A craft sends the ObjectID, and modded ids come from a counter in
   data-block address order, which CoreLib's random-address blocks reshuffle per
